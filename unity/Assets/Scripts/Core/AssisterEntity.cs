@@ -26,10 +26,14 @@ namespace Bvn.Core
         public bool Playing = true;
         public int CurrentFrame = 1;
         public bool IsFinished;
+        public bool IsApplyG;
 
         private string _hitTargetChecker;
         private string _hitTargetAction;
+        private string _touchFloorFrame;
+        private bool _wasInAir;
         private bool _justHit;
+        private int _lifeTicks;
         private readonly HitModel _hitModel;
         private readonly TimelineAstVm _vm = new TimelineAstVm();
         private readonly MatchEngine _engine;
@@ -47,6 +51,8 @@ namespace Bvn.Core
             Direct = owner.Direct;
             X = owner.X - Direct * 60f;
             Y = owner.Y;
+            // Assister.goFight() in Flash jumps straight to frame 2 so frame-1 stop() calls don't freeze playback
+            CurrentFrame = (bundle?.Main != null && bundle.Main.FrameCount >= 2) ? 2 : 1;
         }
 
         public TimelineFrameData GetCurrentFrameData()
@@ -60,10 +66,38 @@ namespace Bvn.Core
         public void RenderPhysics()
         {
             if (!Alive) return;
+            if (++_lifeTicks > 480)
+            {
+                Alive = false;
+                return;
+            }
             X += VecX;
             Y += VecY;
             if (DampX > 0f) VecX = Math.Abs(VecX) <= DampX ? 0f : VecX - Math.Sign(VecX) * DampX;
-            if (DampY > 0f) VecY = Math.Abs(VecY) <= DampY ? 0f : VecY - Math.Sign(VecY) * DampY;
+            if (IsApplyG)
+            {
+                VecY = Math.Min(BvnConfig.Gravity, VecY + BvnConfig.GravityAdd);
+                if (Y < _engine.StageBottom)
+                {
+                    _wasInAir = true;
+                }
+                else
+                {
+                    Y = _engine.StageBottom;
+                    VecY = 0f;
+                    if (_wasInAir && !string.IsNullOrEmpty(_touchFloorFrame))
+                    {
+                        string lbl = _touchFloorFrame;
+                        _touchFloorFrame = null;
+                        GotoAndPlay(lbl);
+                    }
+                    _wasInAir = false;
+                }
+            }
+            else if (DampY > 0f)
+            {
+                VecY = Math.Abs(VecY) <= DampY ? 0f : VecY - Math.Sign(VecY) * DampY;
+            }
 
             if (!string.IsNullOrEmpty(_hitTargetAction) && !string.IsNullOrEmpty(_hitTargetChecker))
             {
@@ -131,7 +165,12 @@ namespace Bvn.Core
         public void NotifyHit() => _justHit = true;
 
         // ITimelineHost
-        public void Stop() { Playing = false; }
+        public void Stop()
+        {
+            Playing = false;
+            if (Bundle?.Main != null && CurrentFrame >= Bundle.Main.FrameCount)
+                Alive = false;
+        }
         public void Play() { Playing = true; }
 
         public void GotoAndPlay(string frameOrLabel)
@@ -172,7 +211,38 @@ namespace Bvn.Core
                     return null;
                 case "stop": Stop(); return null;
                 case "endAct": IsFinished = true; return null;
-                case "finish": Alive = false; return null;
+                case "finish":
+                case "removeSelf": Alive = false; return null;
+                case "setApplyG": IsApplyG = args.Count > 0 && JsonMini.ToBool(args[0]); return null;
+                case "setTouchFloor": _touchFloorFrame = args.Count > 0 ? Convert.ToString(args[0]) : null; return null;
+                case "setDirectToTarget":
+                {
+                    var opp = Owner != null ? _engine.GetOpponent(Owner) : null;
+                    if (opp != null) Direct = X < opp.X ? 1 : -1;
+                    return null;
+                }
+                case "moveToTarget":
+                {
+                    var opp = Owner != null ? _engine.GetOpponent(Owner) : null;
+                    if (opp != null)
+                    {
+                        if (args.Count > 0 && args[0] != null) X = opp.X + JsonMini.ToFloat(args[0]) * Direct;
+                        if (args.Count > 1 && args[1] != null) Y = opp.Y + JsonMini.ToFloat(args[1]);
+                        if (args.Count < 3 || JsonMini.ToBool(args[2], true)) Direct = X < opp.X ? 1 : -1;
+                    }
+                    return null;
+                }
+                case "checkHitOwner":
+                {
+                    if (Owner != null && args.Count > 0)
+                    {
+                        var fd = GetCurrentFrameData();
+                        string chkName = Convert.ToString(args[0]);
+                        if (fd != null && fd.Checks.TryGetValue(chkName, out var chk))
+                            return chk.Transform(X, Y, Direct).Overlaps(Owner.GetBodyRect());
+                    }
+                    return false;
+                }
                 case "gotoAndPlay": if (args.Count > 0) GotoAndPlay(Convert.ToString(args[0])); return null;
                 case "gotoAndStop": if (args.Count > 0) GotoAndStop(Convert.ToString(args[0])); return null;
                 case "setHitTarget":

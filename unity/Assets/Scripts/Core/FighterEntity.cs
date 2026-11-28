@@ -568,10 +568,16 @@ namespace Bvn.Core
                 }
             }
 
-            // Clamp arena walls
+            // Clamp arena walls to the intersection of map bounds and visible camera bounds
             float pad = 16f;
-            float minX = _engine.Map.Left + pad;
-            float maxX = _engine.Map.Right - pad;
+            float leftBound = _engine.Camera.StageRight > _engine.Camera.StageLeft
+                ? Math.Max(_engine.Map.Left, _engine.Camera.StageLeft)
+                : _engine.Map.Left;
+            float rightBound = _engine.Camera.StageRight > _engine.Camera.StageLeft
+                ? Math.Min(_engine.Map.Right, _engine.Camera.StageRight)
+                : _engine.Map.Right;
+            float minX = leftBound + pad;
+            float maxX = rightBound - pad;
             if (X < minX) { X = minX; if (VecX < 0) VecX = 0; }
             if (X > maxX) { X = maxX; if (VecX > 0) VecX = 0; }
         }

@@ -35,12 +35,20 @@ namespace Bvn.UnityLayer
         private Image _p1HpTrail;
         private Image _p2HpFill;
         private Image _p2HpTrail;
+        private Image _p1QiBaseFill;
         private Image _p1QiFill;
+        private Image _p1QiDigitImg;
+        private Image _p1AssistFaceImg;
+        private Image _p1AssistReadyImg;
+        private Image _p2QiBaseFill;
         private Image _p2QiFill;
+        private Image _p2QiDigitImg;
+        private Image _p2AssistFaceImg;
+        private Image _p2AssistReadyImg;
         private Image _p1EnergyFill;
+        private Image _p1EnergyLabelImg;
         private Image _p2EnergyFill;
-        private Image _p1FzFill;
-        private Image _p2FzFill;
+        private Image _p2EnergyLabelImg;
         private readonly Image[] _p1WinOrbs = new Image[2];
         private readonly Image[] _p2WinOrbs = new Image[2];
         private Text _p1NameTxt;
@@ -51,7 +59,10 @@ namespace Bvn.UnityLayer
         private Text _p2ComboTxt;
         private Transform _p1ComboDigitsRoot;
         private Transform _p2ComboDigitsRoot;
+        private Image _p1HitsLabelImg;
+        private Image _p2HitsLabelImg;
         private Transform _timerDigitsRoot;
+        private Image _timerInfImg;
         private Text _timerTxt;
         private Image _bannerImg;
         private Text _bannerTxt;
@@ -60,6 +71,12 @@ namespace Bvn.UnityLayer
         private Text _toastTxt;
         private readonly Sprite[] _timeDigits = new Sprite[10];
         private readonly Sprite[] _hitsDigits = new Sprite[10];
+        private readonly Sprite[] _qiDigits = new Sprite[4];
+        private readonly Sprite[] _qiFillSprites = new Sprite[4];
+        private Sprite _energyFillNormalSp;
+        private Sprite _energyFillOverloadSp;
+        private Sprite _energyLabelBleachSp;
+        private Sprite _energyLabelNarutoSp;
         private readonly Dictionary<string, Sprite> _bannerSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
 
         private GameScreen _builtScreen = (GameScreen)(-1);
@@ -174,55 +191,49 @@ namespace Bvn.UnityLayer
 
         private void BuildTitleScreen(GameFlowController flow)
         {
-            CreateBgSpritePanel(_menuRoot.transform, "Bg", "title_bg.png", new Color(0.9f, 0.9f, 0.95f, 1f), new Color(0.06f, 0.07f, 0.11f, 1f));
-            var logoSp = _loader.LoadUiSprite("title_logo.png");
-            if (logoSp != null)
-            {
-                var logoImg = CreateHudBox(_menuRoot.transform, "Logo", new Vector2(0, 195), new Vector2(620, 190), Color.white);
-                logoImg.sprite = logoSp;
-                logoImg.preserveAspect = true;
-            }
-            else
-            {
-                CreateBannerText(_menuRoot.transform, "BLEACH vs NARUTO 3.7", new Vector2(0, 175), 48, new Color(1f, 0.78f, 0.18f));
-            }
-            CreateBannerText(_menuRoot.transform, "Unity 6 LTS Port (PC & Android)", new Vector2(0, 96), 18, new Color(0.85f, 0.92f, 1f));
+            CreateBgSpritePanel(_menuRoot.transform, "Bg", "title_bg.png", Color.white, new Color(0.06f, 0.07f, 0.11f, 1f));
+            CreateBannerText(_menuRoot.transform, "UNITY 6 LTS EDITION  (PC & ANDROID)", new Vector2(0, 212), 16, new Color(0.72f, 0.92f, 1f));
 
-            float y = 30f;
-            CreateMenuBtn(_menuRoot.transform, "START GAME / PLAY", new Vector2(0, y), new Vector2(340, 52), new Color(0.82f, 0.25f, 0.12f), () => { _audio.PlayUiConfirm(); flow.GoToModeSelect(); });
-            CreateMenuBtn(_menuRoot.transform, "QUICK VERSUS (ICHIGO vs SASUKE)", new Vector2(0, y - 68), new Vector2(340, 46), new Color(0.22f, 0.42f, 0.72f), () =>
+            float y = 136f;
+            float step = 56f;
+            Color primaryCol = new Color(0.72f, 0.16f, 0.10f, 0.92f);
+            Color accentCol = new Color(0.09f, 0.16f, 0.27f, 0.92f);
+            Color darkCol = new Color(0.10f, 0.12f, 0.18f, 0.90f);
+
+            CreateMenuBtn(_menuRoot.transform, "START GAME / PLAY", new Vector2(0, y), new Vector2(360, 48), primaryCol, () => { _audio.PlayUiConfirm(); flow.GoToModeSelect(); });
+            CreateMenuBtn(_menuRoot.transform, "QUICK VERSUS (ICHIGO vs SASUKE)", new Vector2(0, y - step), new Vector2(360, 44), accentCol, () =>
             {
                 _audio.PlayUiConfirm();
                 flow.StartModeSelection(GameMode.SingleVsCpu);
                 flow.PickDefaults();
                 _root.StartBattleFromFlow();
             });
-            CreateMenuBtn(_menuRoot.transform, "TRAINING MODE", new Vector2(0, y - 128), new Vector2(340, 44), new Color(0.18f, 0.52f, 0.36f), () => { _audio.PlayUiConfirm(); flow.StartModeSelection(GameMode.Training); });
-            CreateMenuBtn(_menuRoot.transform, "SETTINGS", new Vector2(0, y - 186), new Vector2(340, 44), new Color(0.25f, 0.27f, 0.35f), () => { _audio.PlayUiConfirm(); flow.OpenSettings(); });
-            CreateMenuBtn(_menuRoot.transform, "MOVE LIST / CONTROLS", new Vector2(0, y - 244), new Vector2(340, 44), new Color(0.25f, 0.27f, 0.35f), () => { _audio.PlayUiConfirm(); flow.OpenMoveList(); });
-            CreateMenuBtn(_menuRoot.transform, "CREDITS", new Vector2(0, y - 302), new Vector2(340, 40), new Color(0.20f, 0.22f, 0.28f), () => { _audio.PlayUiConfirm(); flow.OpenCredits(); });
+            CreateMenuBtn(_menuRoot.transform, "TRAINING DOJO", new Vector2(0, y - step * 2f), new Vector2(360, 44), new Color(0.08f, 0.30f, 0.24f, 0.92f), () => { _audio.PlayUiConfirm(); flow.StartModeSelection(GameMode.Training); });
+            CreateMenuBtn(_menuRoot.transform, "SETTINGS", new Vector2(0, y - step * 3f), new Vector2(360, 42), darkCol, () => { _audio.PlayUiConfirm(); flow.OpenSettings(); });
+            CreateMenuBtn(_menuRoot.transform, "MOVE LIST / CONTROLS", new Vector2(0, y - step * 4f), new Vector2(360, 42), darkCol, () => { _audio.PlayUiConfirm(); flow.OpenMoveList(); });
+            CreateMenuBtn(_menuRoot.transform, "CREDITS", new Vector2(0, y - step * 5f), new Vector2(360, 40), darkCol, () => { _audio.PlayUiConfirm(); flow.OpenCredits(); });
 
             CreateBannerText(_menuRoot.transform,
-                $"Roster Catalog: {flow.Catalog.Fighters.Count} Fighters | {flow.Catalog.Assists.Count} Assists | {flow.Catalog.Maps.Count} Stages",
-                new Vector2(0, -328), 16, new Color(0.82f, 0.86f, 0.94f));
+                $"Roster Catalog: {flow.Catalog.Fighters.Count} Fighters  |  {flow.Catalog.Assists.Count} Assists  |  {flow.Catalog.Maps.Count} Stages",
+                new Vector2(0, -322), 15, new Color(0.75f, 0.88f, 1f));
         }
 
         private void BuildModeScreen(GameFlowController flow)
         {
-            CreateBgSpritePanel(_menuRoot.transform, "Bg", "title_bg.png", new Color(0.35f, 0.38f, 0.48f, 1f), new Color(0.07f, 0.08f, 0.13f, 1f));
+            CreateBgSpritePanel(_menuRoot.transform, "Bg", "title_bg.png", new Color(0.32f, 0.35f, 0.44f, 1f), new Color(0.07f, 0.08f, 0.13f, 1f));
             CreateBannerText(_menuRoot.transform, "SELECT GAME MODE", new Vector2(0, 275), 34, new Color(1f, 0.82f, 0.25f));
 
             var modes = new (string label, GameMode mode, Color c)[]
             {
-                ("TEAM ARCADE (3v3)", GameMode.TeamArcade, new Color(0.75f, 0.28f, 0.15f)),
-                ("TEAM 1P vs CPU (3v3)", GameMode.TeamVsCpu, new Color(0.22f, 0.45f, 0.75f)),
-                ("TEAM 2P VERSUS (3v3)", GameMode.TeamVsPeople, new Color(0.62f, 0.25f, 0.65f)),
-                ("TEAM CPU WATCH", GameMode.TeamWatch, new Color(0.28f, 0.36f, 0.45f)),
-                ("SINGLE ARCADE (1v1)", GameMode.SingleArcade, new Color(0.78f, 0.36f, 0.14f)),
-                ("SINGLE 1P vs CPU (1v1)", GameMode.SingleVsCpu, new Color(0.22f, 0.52f, 0.78f)),
-                ("SINGLE 2P VERSUS (1v1)", GameMode.SingleVsPeople, new Color(0.62f, 0.28f, 0.68f)),
-                ("MUSOU WAVE MODE", GameMode.MusouArcade, new Color(0.68f, 0.18f, 0.22f)),
-                ("TRAINING DOJO", GameMode.Training, new Color(0.18f, 0.56f, 0.38f))
+                ("TEAM ARCADE (3v3)", GameMode.TeamArcade, new Color(0.68f, 0.22f, 0.14f, 0.94f)),
+                ("TEAM 1P vs CPU (3v3)", GameMode.TeamVsCpu, new Color(0.14f, 0.32f, 0.58f, 0.94f)),
+                ("TEAM 2P VERSUS (3v3)", GameMode.TeamVsPeople, new Color(0.45f, 0.18f, 0.52f, 0.94f)),
+                ("TEAM CPU WATCH", GameMode.TeamWatch, new Color(0.20f, 0.28f, 0.38f, 0.94f)),
+                ("SINGLE ARCADE (1v1)", GameMode.SingleArcade, new Color(0.70f, 0.28f, 0.12f, 0.94f)),
+                ("SINGLE 1P vs CPU (1v1)", GameMode.SingleVsCpu, new Color(0.14f, 0.38f, 0.62f, 0.94f)),
+                ("SINGLE 2P VERSUS (1v1)", GameMode.SingleVsPeople, new Color(0.48f, 0.20f, 0.55f, 0.94f)),
+                ("MUSOU WAVE MODE", GameMode.MusouArcade, new Color(0.58f, 0.14f, 0.20f, 0.94f)),
+                ("TRAINING DOJO", GameMode.Training, new Color(0.12f, 0.42f, 0.30f, 0.94f))
             };
 
             for (int i = 0; i < modes.Length; i++)
@@ -238,12 +249,12 @@ namespace Bvn.UnityLayer
                 });
             }
 
-            CreateMenuBtn(_menuRoot.transform, "BACK TO TITLE", new Vector2(0, -295), new Vector2(240, 44), new Color(0.32f, 0.32f, 0.38f), () => { _audio.PlayUiBack(); flow.GoToTitle(); });
+            CreateMenuBtn(_menuRoot.transform, "BACK TO TITLE", new Vector2(0, -295), new Vector2(240, 44), new Color(0.18f, 0.20f, 0.26f, 0.94f), () => { _audio.PlayUiBack(); flow.GoToTitle(); });
         }
 
         private void BuildSelectScreen(GameFlowController flow)
         {
-            CreateBgSpritePanel(_menuRoot.transform, "Bg", "select_bg.png", new Color(0.60f, 0.66f, 0.78f, 1f), new Color(0.06f, 0.08f, 0.12f, 1f));
+            CreateBgSpritePanel(_menuRoot.transform, "Bg", "select_bg.png", new Color(0.55f, 0.62f, 0.78f, 1f), new Color(0.06f, 0.08f, 0.12f, 1f));
             string stepTitle = flow.SelectStage switch
             {
                 SelectStep.P1Fighter => $"P1 SELECT FIGHTER ({flow.P1FighterPicks.Count}/{flow.RequiredTeamSize})",
@@ -255,15 +266,6 @@ namespace Bvn.UnityLayer
             };
             CreateBannerText(_menuRoot.transform, stepTitle, new Vector2(0, 322), 28, new Color(1f, 0.85f, 0.25f));
 
-            bool isP2Turn = flow.SelectStage == SelectStep.P2Fighter || flow.SelectStage == SelectStep.P2Assist;
-            var cursorSp = _loader.LoadUiSprite(isP2Turn ? "select_p2_cursor.png" : "select_p1_cursor.png");
-            if (cursorSp != null)
-            {
-                var cImg = CreateHudBox(_menuRoot.transform, "CursorBadge", new Vector2(isP2Turn ? 320 : -320, 322), new Vector2(42, 42), Color.white);
-                cImg.sprite = cursorSp;
-                cImg.preserveAspect = true;
-            }
-
             // Selected fighter preview badges (face_big + quote)
             BuildSelectPreview(flow.P1FighterPicks.Count > 0 ? flow.P1FighterPicks[flow.P1FighterPicks.Count - 1] : null, new Vector2(-565, 275), true);
             BuildSelectPreview(flow.P2FighterPicks.Count > 0 ? flow.P2FighterPicks[flow.P2FighterPicks.Count - 1] : null, new Vector2(565, 275), false);
@@ -274,9 +276,9 @@ namespace Bvn.UnityLayer
                 $"P1: [{p1Str}] + {flow.P1AssistPick?.Id ?? "-"}   |   P2: [{p2Str}] + {flow.P2AssistPick?.Id ?? "-"}   |   Stage: {flow.SelectedMap?.Id ?? "-"}",
                 new Vector2(0, 286), 15, new Color(0.85f, 0.92f, 1f));
 
-            // Filter + pagination bar
+            // Filter bar
             CreateMenuBtn(_menuRoot.transform, _filterExtractedOnly ? "Filter: Extracted Only" : "Filter: Full 3.7 Catalog",
-                new Vector2(-430, 245), new Vector2(240, 34), new Color(0.22f, 0.35f, 0.52f), () =>
+                new Vector2(-430, 245), new Vector2(240, 34), new Color(0.14f, 0.24f, 0.38f, 0.94f), () =>
                 {
                     _filterExtractedOnly = !_filterExtractedOnly;
                     _catalogPage = 0;
@@ -285,12 +287,12 @@ namespace Bvn.UnityLayer
 
             if (flow.SelectStage == SelectStep.Ready)
             {
-                CreateMenuBtn(_menuRoot.transform, "FIGHT! LAUNCH MATCH", new Vector2(0, 40), new Vector2(360, 72), new Color(0.85f, 0.22f, 0.14f), () =>
+                CreateMenuBtn(_menuRoot.transform, "FIGHT! LAUNCH MATCH", new Vector2(0, 40), new Vector2(360, 72), new Color(0.82f, 0.20f, 0.14f), () =>
                 {
                     _audio.PlayUiConfirm();
                     _root.StartBattleFromFlow();
                 });
-                CreateMenuBtn(_menuRoot.transform, "RE-PICK", new Vector2(0, -60), new Vector2(240, 46), new Color(0.28f, 0.34f, 0.44f), () =>
+                CreateMenuBtn(_menuRoot.transform, "RE-PICK", new Vector2(0, -60), new Vector2(240, 46), new Color(0.20f, 0.26f, 0.36f), () =>
                 {
                     _audio.PlayUiBack();
                     flow.StartModeSelection(flow.SelectedMode);
@@ -312,13 +314,13 @@ namespace Bvn.UnityLayer
             var toastGo = CreateTextObj(_menuRoot.transform, "Toast", "", new Vector2(0, -290), new Vector2(960, 32), 16, new Color(1f, 0.45f, 0.35f), TextAnchor.MiddleCenter);
             _toastTxt = toastGo.GetComponent<Text>();
 
-            CreateMenuBtn(_menuRoot.transform, "AUTO-PICK REMAINING", new Vector2(360, -320), new Vector2(240, 40), new Color(0.20f, 0.52f, 0.36f), () =>
+            CreateMenuBtn(_menuRoot.transform, "AUTO-PICK REMAINING", new Vector2(360, -320), new Vector2(240, 40), new Color(0.14f, 0.42f, 0.30f, 0.94f), () =>
             {
                 _audio.PlayUiConfirm();
                 flow.EnsureSelectionsFilled();
                 _root.StartBattleFromFlow();
             });
-            CreateMenuBtn(_menuRoot.transform, "BACK", new Vector2(-460, -320), new Vector2(180, 40), new Color(0.32f, 0.32f, 0.38f), () =>
+            CreateMenuBtn(_menuRoot.transform, "BACK", new Vector2(-460, -320), new Vector2(180, 40), new Color(0.22f, 0.24f, 0.30f, 0.94f), () =>
             {
                 _audio.PlayUiBack();
                 flow.GoToModeSelect();
@@ -358,7 +360,6 @@ namespace Bvn.UnityLayer
             _catalogPage = Mathf.Clamp(_catalogPage, 0, totalPages - 1);
             int start = _catalogPage * perPage;
             int end = Math.Min(filtered.Count, start + perPage);
-            var slotSp = _loader.LoadUiSprite("select_slot.png");
 
             for (int idx = start; idx < end; idx++)
             {
@@ -368,18 +369,12 @@ namespace Bvn.UnityLayer
                 var entry = filtered[idx];
                 Vector2 pos = new Vector2(-475 + col * 190, 165 - row * 102);
 
-                Color cardBg = entry.Extracted ? new Color(0.18f, 0.26f, 0.40f, 0.95f) : new Color(0.11f, 0.12f, 0.16f, 0.9f);
+                Color cardBg = entry.Extracted ? new Color(0.09f, 0.17f, 0.28f, 0.94f) : new Color(0.08f, 0.09f, 0.13f, 0.90f);
                 var btn = CreateMenuBtn(_menuRoot.transform, "", pos, new Vector2(176, 90), cardBg, () =>
                 {
                     if (isFighter) { if (flow.TrySelectFighter(entry)) _audio.PlayUiConfirm(); else _audio.PlayUiBack(); }
                     else { if (flow.TrySelectAssist(entry)) _audio.PlayUiConfirm(); else _audio.PlayUiBack(); }
-                });
-                if (slotSp != null)
-                {
-                    var bImg = btn.GetComponent<Image>();
-                    bImg.sprite = slotSp;
-                    bImg.type = Image.Type.Simple;
-                }
+                }, entry.Extracted ? new Color(0.16f, 0.72f, 0.92f, 0.85f) : new Color(0.25f, 0.27f, 0.34f, 0.65f));
 
                 if (entry.Faces.TryGetValue("face", out var faceFile))
                 {
@@ -400,7 +395,7 @@ namespace Bvn.UnityLayer
                 }
 
                 string badge = entry.Extracted ? "[READY]" : "[SWF]";
-                Color txtC = entry.Extracted ? Color.white : new Color(0.6f, 0.62f, 0.68f);
+                Color txtC = entry.Extracted ? new Color(0.95f, 0.98f, 1f) : new Color(0.58f, 0.62f, 0.68f);
                 CreateTextObj(btn.transform, "Name", $"{entry.Name}\n{entry.Id}\n{badge}", new Vector2(30, 0), new Vector2(106, 82), 12, txtC, TextAnchor.MiddleLeft);
             }
 
@@ -411,8 +406,8 @@ namespace Bvn.UnityLayer
         {
             CreateBannerText(_menuRoot.transform, summary, new Vector2(0, -245), 16, Color.white);
             var arrowSp = _loader.LoadUiSprite("select_arrow.png");
-            var prevBtn = CreateMenuBtn(_menuRoot.transform, arrowSp == null ? "< PREV" : "PREV", new Vector2(-190, -245), new Vector2(120, 34), new Color(0.25f, 0.30f, 0.42f), () => { _catalogPage = Math.Max(0, _catalogPage - 1); _builtSelectStep = (SelectStep)(-1); });
-            var nextBtn = CreateMenuBtn(_menuRoot.transform, arrowSp == null ? "NEXT >" : "NEXT", new Vector2(190, -245), new Vector2(120, 34), new Color(0.25f, 0.30f, 0.42f), () => { _catalogPage = Math.Min(totalPages - 1, _catalogPage + 1); _builtSelectStep = (SelectStep)(-1); });
+            var prevBtn = CreateMenuBtn(_menuRoot.transform, arrowSp == null ? "< PREV" : "PREV", new Vector2(-190, -245), new Vector2(120, 34), new Color(0.14f, 0.20f, 0.30f, 0.94f), () => { _catalogPage = Math.Max(0, _catalogPage - 1); _builtSelectStep = (SelectStep)(-1); });
+            var nextBtn = CreateMenuBtn(_menuRoot.transform, arrowSp == null ? "NEXT >" : "NEXT", new Vector2(190, -245), new Vector2(120, 34), new Color(0.14f, 0.20f, 0.30f, 0.94f), () => { _catalogPage = Math.Min(totalPages - 1, _catalogPage + 1); _builtSelectStep = (SelectStep)(-1); });
             if (arrowSp != null)
             {
                 var pI = CreateHudBox(prevBtn.transform, "Arr", new Vector2(-42, 0), new Vector2(18, 18), Color.white);
@@ -434,7 +429,6 @@ namespace Bvn.UnityLayer
             _catalogPage = Mathf.Clamp(_catalogPage, 0, totalPages - 1);
             int start = _catalogPage * perPage;
             int end = Math.Min(maps.Count, start + perPage);
-            var slotSp = _loader.LoadUiSprite("select_slot.png");
 
             for (int idx = start; idx < end; idx++)
             {
@@ -443,12 +437,11 @@ namespace Bvn.UnityLayer
                 int row = local / 4;
                 var m = maps[idx];
                 Vector2 pos = new Vector2(-390 + col * 260, 145 - row * 135);
-                Color bg = m.Extracted ? new Color(0.16f, 0.28f, 0.38f, 0.95f) : new Color(0.12f, 0.13f, 0.17f, 0.9f);
+                Color bg = m.Extracted ? new Color(0.09f, 0.18f, 0.28f, 0.94f) : new Color(0.08f, 0.09f, 0.13f, 0.90f);
                 var btn = CreateMenuBtn(_menuRoot.transform, "", pos, new Vector2(240, 118), bg, () =>
                 {
                     if (flow.TrySelectMap(m)) _audio.PlayUiConfirm(); else _audio.PlayUiBack();
-                });
-                if (slotSp != null) btn.GetComponent<Image>().sprite = slotSp;
+                }, m.Extracted ? new Color(0.16f, 0.72f, 0.92f, 0.85f) : new Color(0.25f, 0.27f, 0.34f, 0.65f));
 
                 var sp = _loader.LoadMapPreviewSprite(m.Pack);
                 if (sp != null)
@@ -547,7 +540,10 @@ namespace Bvn.UnityLayer
         {
             bool p1Won = _lastWinnerTeam == 1;
             string bgPath = (p1Won || !GameModeUtil.IsVsCpu(flow.SelectedMode)) ? "winner_bg.png" : "gameover_bg.png";
-            CreateBgSpritePanel(_menuRoot.transform, "Bg", bgPath, new Color(0.65f, 0.65f, 0.72f, 1f), new Color(0.06f, 0.06f, 0.10f, 0.96f));
+            var bgGo = CreateBgSpritePanel(_menuRoot.transform, "Bg", bgPath,
+                bgPath == "winner_bg.png" ? new Color(0.85f, 0.85f, 0.90f, 1f) : new Color(0.75f, 0.75f, 0.80f, 1f),
+                new Color(0.06f, 0.06f, 0.10f, 0.96f));
+            bgGo.transform.localScale = new Vector3(1.06f, 1.06f, 1f);
 
             bool arcadeMore = GameModeUtil.IsArcade(flow.SelectedMode) && p1Won &&
                               flow.ArcadeStageIndex > 0 && flow.ArcadeStageIndex < flow.TotalArcadeStages;
@@ -584,17 +580,17 @@ namespace Bvn.UnityLayer
                     _root.StartBattleFromFlow();
                 });
             }
-            CreateMenuBtn(_menuRoot.transform, "REMATCH", new Vector2(80, -55), new Vector2(300, 48), new Color(0.22f, 0.45f, 0.72f), () =>
+            CreateMenuBtn(_menuRoot.transform, "REMATCH", new Vector2(80, -55), new Vector2(300, 48), new Color(0.18f, 0.42f, 0.70f), () =>
             {
                 _audio.PlayUiConfirm();
                 _root.StartBattleFromFlow();
             });
-            CreateMenuBtn(_menuRoot.transform, "CHARACTER SELECT", new Vector2(80, -120), new Vector2(300, 46), new Color(0.24f, 0.30f, 0.42f), () =>
+            CreateMenuBtn(_menuRoot.transform, "CHARACTER SELECT", new Vector2(80, -120), new Vector2(300, 46), new Color(0.18f, 0.25f, 0.36f), () =>
             {
                 _audio.PlayUiBack();
                 flow.StartModeSelection(flow.SelectedMode);
             });
-            CreateMenuBtn(_menuRoot.transform, "RETURN TO TITLE", new Vector2(80, -185), new Vector2(300, 44), new Color(0.28f, 0.28f, 0.34f), () =>
+            CreateMenuBtn(_menuRoot.transform, "RETURN TO TITLE", new Vector2(80, -185), new Vector2(300, 44), new Color(0.22f, 0.22f, 0.28f), () =>
             {
                 _audio.PlayUiBack();
                 flow.GoToTitle();
@@ -608,6 +604,16 @@ namespace Bvn.UnityLayer
                 _timeDigits[d] = _loader.LoadUiSprite($"fight_time_num_{d}.png");
                 _hitsDigits[d] = _loader.LoadUiSprite($"fight_hits_num_{d}.png");
             }
+            for (int q = 0; q < 4; q++)
+            {
+                _qiDigits[q] = _loader.LoadUiSprite($"fight_qi_num_{q}.png");
+                _qiFillSprites[q] = _loader.LoadUiSprite($"fight_qi_fill_{q + 1}.png");
+            }
+            _energyFillNormalSp = _loader.LoadUiSprite("fight_energy_fill.png");
+            _energyFillOverloadSp = _loader.LoadUiSprite("fight_energy_fill_overload.png");
+            _energyLabelBleachSp = _loader.LoadUiSprite("fight_energy_label_bleach.png");
+            _energyLabelNarutoSp = _loader.LoadUiSprite("fight_energy_label_naruto.png");
+
             _bannerSprites["ready"] = _loader.LoadUiSprite("fight_banner_ready.png");
             _bannerSprites["fight"] = _loader.LoadUiSprite("fight_banner_fight.png");
             _bannerSprites["ko"] = _loader.LoadUiSprite("fight_banner_ko.png");
@@ -615,78 +621,222 @@ namespace Bvn.UnityLayer
             _bannerSprites["winner"] = _loader.LoadUiSprite("fight_banner_winner.png");
 
             var hpFrameSp = _loader.LoadUiSprite("fight_hpbar.png");
-            var qFrameSp = _loader.LoadUiSprite("fight_qbar.png");
-            var engFrameSp = _loader.LoadUiSprite("fight_energybar.png");
+            var hpFillSp = _loader.LoadUiSprite("fight_hp_fill.png");
+            var hpRedSp = _loader.LoadUiSprite("fight_hp_red.png");
+            var energyBgSp = _loader.LoadUiSprite("fight_energy_bg.png");
+            var infSp = _loader.LoadUiSprite("fight_timer_inf.png");
             var orbSp = _loader.LoadUiSprite("fight_win_orb.png");
+            var hitsLblSp = _loader.LoadUiSprite("fight_hits_label.png");
 
-            // Full-width top HP bar backdrop frame (sits behind HP fills & timer)
+            // 1. Top-Center Official FightBar Frame (866x99 native pixels scaled uniformly at 1.24x)
+            var topGo = new GameObject("TopHudFrame");
+            topGo.transform.SetParent(_hudRoot.transform, false);
+            var topRt = topGo.AddComponent<RectTransform>();
+            topRt.anchorMin = topRt.anchorMax = new Vector2(0.5f, 1f);
+            topRt.pivot = new Vector2(0.5f, 1f);
+            topRt.anchoredPosition = new Vector2(0f, -4f);
+            topRt.sizeDelta = new Vector2(866f, 99f);
+            topRt.localScale = new Vector3(1.24f, 1.24f, 1f);
+
+            // Subtle dark trough backing behind HP checkered cutouts
+            CreatePixelImg(topRt, "P1HpBack", 138f, 30f, 254f, 15f, null, new Color(0.05f, 0.06f, 0.09f, 0.72f));
+            CreatePixelImg(topRt, "P2HpBack", 474f, 29f, 254f, 15f, null, new Color(0.05f, 0.06f, 0.09f, 0.72f));
+
             if (hpFrameSp != null)
             {
-                var topFrame = CreateHudBox(_hudRoot.transform, "TopHpFrame", new Vector2(0, 310), new Vector2(1180, 120), Color.white);
-                topFrame.sprite = hpFrameSp;
-                topFrame.preserveAspect = true;
+                var frameImg = CreatePixelImg(topRt, "Frame", 0f, 0f, 866f, 99f, hpFrameSp, Color.white);
+                frameImg.preserveAspect = true;
             }
 
-            // P1 Top-Left HP & Face
-            _p1FaceImg = CreateHudBox(_hudRoot.transform, "P1Face", new Vector2(-575, 305), new Vector2(68, 68), new Color(0.15f, 0.18f, 0.25f));
-            _p1HpTrail = CreateHudBar(_hudRoot.transform, "P1HpTrail", new Vector2(-335, 315), new Vector2(390, 22), new Color(0.85f, 0.18f, 0.18f), Image.OriginHorizontal.Right);
-            _p1HpFill = CreateHudBar(_hudRoot.transform, "P1Hp", new Vector2(-335, 315), new Vector2(390, 22), new Color(0.22f, 0.85f, 0.35f), Image.OriginHorizontal.Right);
-            _p1NameTxt = CreateTextObj(_hudRoot.transform, "P1Name", "P1", new Vector2(-335, 290), new Vector2(390, 22), 16, Color.white, TextAnchor.MiddleLeft).GetComponent<Text>();
-            _p1WinsTxt = CreateTextObj(_hudRoot.transform, "P1Wins", "", new Vector2(-210, 268), new Vector2(140, 20), 14, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleRight).GetComponent<Text>();
-            for (int w = 0; w < 2; w++)
-            {
-                _p1WinOrbs[w] = CreateHudBox(_hudRoot.transform, $"P1Orb_{w}", new Vector2(-170 - w * 26, 286), new Vector2(20, 20), new Color(0.3f, 0.3f, 0.35f, 0.45f));
-                if (orbSp != null) _p1WinOrbs[w].sprite = orbSp;
-            }
-            _p1ComboTxt = CreateTextObj(_hudRoot.transform, "P1Combo", "", new Vector2(-460, 175), new Vector2(240, 40), 28, new Color(1f, 0.65f, 0.1f), TextAnchor.MiddleLeft).GetComponent<Text>();
-            _p1ComboDigitsRoot = CreateHudBox(_hudRoot.transform, "P1ComboDigits", new Vector2(-460, 175), new Vector2(200, 44), Color.clear).transform;
+            // P1 & P2 HP fills seated strictly inside the metallic troughs
+            _p1HpTrail = CreatePixelFilledBar(topRt, "P1HpTrail", 138f, 30f, 254f, 15f, hpRedSp,
+                hpRedSp != null ? Color.white : new Color(0.88f, 0.22f, 0.16f), Image.OriginHorizontal.Right);
+            _p1HpFill = CreatePixelFilledBar(topRt, "P1Hp", 138f, 30f, 254f, 15f, hpFillSp,
+                hpFillSp != null ? Color.white : new Color(0.22f, 0.85f, 0.35f), Image.OriginHorizontal.Right);
 
-            // P2 Top-Right HP & Face
-            _p2FaceImg = CreateHudBox(_hudRoot.transform, "P2Face", new Vector2(575, 305), new Vector2(68, 68), new Color(0.15f, 0.18f, 0.25f));
-            _p2HpTrail = CreateHudBar(_hudRoot.transform, "P2HpTrail", new Vector2(335, 315), new Vector2(390, 22), new Color(0.85f, 0.18f, 0.18f), Image.OriginHorizontal.Left);
-            _p2HpFill = CreateHudBar(_hudRoot.transform, "P2Hp", new Vector2(335, 315), new Vector2(390, 22), new Color(0.22f, 0.85f, 0.35f), Image.OriginHorizontal.Left);
-            _p2NameTxt = CreateTextObj(_hudRoot.transform, "P2Name", "P2", new Vector2(335, 290), new Vector2(390, 22), 16, Color.white, TextAnchor.MiddleRight).GetComponent<Text>();
-            _p2WinsTxt = CreateTextObj(_hudRoot.transform, "P2Wins", "", new Vector2(210, 268), new Vector2(140, 20), 14, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleLeft).GetComponent<Text>();
-            for (int w = 0; w < 2; w++)
-            {
-                _p2WinOrbs[w] = CreateHudBox(_hudRoot.transform, $"P2Orb_{w}", new Vector2(170 + w * 26, 286), new Vector2(20, 20), new Color(0.3f, 0.3f, 0.35f, 0.45f));
-                if (orbSp != null) _p2WinOrbs[w].sprite = orbSp;
-            }
-            _p2ComboTxt = CreateTextObj(_hudRoot.transform, "P2Combo", "", new Vector2(460, 175), new Vector2(240, 40), 28, new Color(1f, 0.65f, 0.1f), TextAnchor.MiddleRight).GetComponent<Text>();
-            _p2ComboDigitsRoot = CreateHudBox(_hudRoot.transform, "P2ComboDigits", new Vector2(460, 175), new Vector2(200, 44), Color.clear).transform;
+            _p2HpTrail = CreatePixelFilledBar(topRt, "P2HpTrail", 474f, 29f, 254f, 15f, hpRedSp,
+                hpRedSp != null ? Color.white : new Color(0.88f, 0.22f, 0.16f), Image.OriginHorizontal.Left);
+            _p2HpFill = CreatePixelFilledBar(topRt, "P2Hp", 474f, 29f, 254f, 15f, hpFillSp,
+                hpFillSp != null ? Color.white : new Color(0.22f, 0.85f, 0.35f), Image.OriginHorizontal.Left);
 
-            // Center Timer + Official Banner
-            _timerTxt = CreateTextObj(_hudRoot.transform, "Timer", "60", new Vector2(0, 310), new Vector2(100, 48), 34, Color.white, TextAnchor.MiddleCenter).GetComponent<Text>();
-            _timerDigitsRoot = CreateHudBox(_hudRoot.transform, "TimerDigits", new Vector2(0, 312), new Vector2(90, 46), Color.clear).transform;
+            // Fighter Portraits nested inside left/right hex windows (P2 mirrored inward)
+            _p1FaceImg = CreatePixelImg(topRt, "P1Face", 42f, 7f, 84f, 48f, null, new Color(0f, 0f, 0f, 0f));
+            _p1FaceImg.preserveAspect = true;
+            _p2FaceImg = CreatePixelImg(topRt, "P2Face", 740f, 7f, 84f, 48f, null, new Color(0f, 0f, 0f, 0f), mirrorX: true);
+            _p2FaceImg.preserveAspect = true;
+
+            // Center Timer Hexagon: show either infinite icon OR numeric countdown (never both overlapping)
+            _timerInfImg = CreatePixelImg(topRt, "TimerInf", 413f, 26f, 43f, 27f, infSp, Color.white);
+            _timerInfImg.preserveAspect = true;
+            _timerInfImg.gameObject.SetActive(false);
+
+            var timerDigitsImg = CreatePixelImg(topRt, "TimerDigits", 408.5f, 23.5f, 52f, 32f, null, Color.clear);
+            _timerDigitsRoot = timerDigitsImg.transform;
+            var timerTxtGo = new GameObject("TimerTxt");
+            timerTxtGo.transform.SetParent(topRt, false);
+            var ttRt = timerTxtGo.AddComponent<RectTransform>();
+            SetPixelRect(ttRt, 404.5f, 21.5f, 60f, 36f);
+            _timerTxt = timerTxtGo.AddComponent<Text>();
+            _timerTxt.font = _font;
+            _timerTxt.fontSize = 26;
+            _timerTxt.color = Color.white;
+            _timerTxt.alignment = TextAnchor.MiddleCenter;
+            AddOutline(timerTxtGo, Color.black, 1.2f);
+
+            // Energy Bars directly underneath HP troughs (matching Flash FightBar layout; upright labels!)
+            CreatePixelImg(topRt, "P1EnergyBg", 254f, 49f, 140f, 10f, energyBgSp, energyBgSp != null ? Color.white : new Color(0.08f, 0.1f, 0.14f, 0.85f));
+            _p1EnergyFill = CreatePixelFilledBar(topRt, "P1EnergyFill", 264f, 51.5f, 120f, 5f, _energyFillNormalSp,
+                _energyFillNormalSp != null ? Color.white : new Color(0.25f, 0.85f, 1f), Image.OriginHorizontal.Right);
+            _p1EnergyLabelImg = CreatePixelImg(topRt, "P1EnergyLbl", 192f, 48f, 58f, 12f, _energyLabelBleachSp, Color.white);
+            _p1EnergyLabelImg.preserveAspect = true;
+
+            CreatePixelImg(topRt, "P2EnergyBg", 472f, 49f, 140f, 10f, energyBgSp, energyBgSp != null ? Color.white : new Color(0.08f, 0.1f, 0.14f, 0.85f), mirrorX: true);
+            _p2EnergyFill = CreatePixelFilledBar(topRt, "P2EnergyFill", 482f, 51.5f, 120f, 5f, _energyFillNormalSp,
+                _energyFillNormalSp != null ? Color.white : new Color(0.25f, 0.85f, 1f), Image.OriginHorizontal.Right, mirrorX: true);
+            _p2EnergyLabelImg = CreatePixelImg(topRt, "P2EnergyLbl", 616f, 48f, 58f, 12f, _energyLabelBleachSp, Color.white);
+            _p2EnergyLabelImg.preserveAspect = true;
+
+            // Win Orbs tucked neatly beneath the inner Energy bar ends
+            _p1WinOrbs[0] = CreatePixelImg(topRt, "P1Orb_0", 368f, 63f, 18f, 24f, orbSp, new Color(0.3f, 0.3f, 0.35f, 0.45f));
+            _p1WinOrbs[1] = CreatePixelImg(topRt, "P1Orb_1", 344f, 63f, 18f, 24f, orbSp, new Color(0.3f, 0.3f, 0.35f, 0.45f));
+            _p2WinOrbs[0] = CreatePixelImg(topRt, "P2Orb_0", 480f, 63f, 18f, 24f, orbSp, new Color(0.3f, 0.3f, 0.35f, 0.45f));
+            _p2WinOrbs[1] = CreatePixelImg(topRt, "P2Orb_1", 504f, 63f, 18f, 24f, orbSp, new Color(0.3f, 0.3f, 0.35f, 0.45f));
+            foreach (var o in _p1WinOrbs) if (o != null) o.preserveAspect = true;
+            foreach (var o in _p2WinOrbs) if (o != null) o.preserveAspect = true;
+
+            // Fighter Names + Wins fallback cleanly positioned beside inner bottom edges
+            _p1NameTxt = CreatePixelText(topRt, "P1Name", "P1", 140f, 63f, 198f, 22f, 14, Color.white, TextAnchor.MiddleLeft);
+            _p2NameTxt = CreatePixelText(topRt, "P2Name", "P2", 528f, 63f, 198f, 22f, 14, Color.white, TextAnchor.MiddleRight);
+            _p1WinsTxt = CreatePixelText(topRt, "P1Wins", "", 305f, 63f, 36f, 22f, 14, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleRight);
+            _p2WinsTxt = CreatePixelText(topRt, "P2Wins", "", 525f, 63f, 36f, 22f, 14, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleLeft);
+
+            // Compact Pause button centered directly beneath the timer hex
+            var pauseGo = new GameObject("Btn_Pause");
+            pauseGo.transform.SetParent(topRt, false);
+            var pauseRt = pauseGo.AddComponent<RectTransform>();
+            SetPixelRect(pauseRt, 416f, 70f, 36f, 20f);
+            var pauseImg = pauseGo.AddComponent<Image>();
+            pauseImg.color = new Color(0.08f, 0.12f, 0.18f, 0.82f);
+            AddOutline(pauseGo, new Color(0.24f, 0.82f, 0.96f, 0.65f), 1f);
+            var pauseBtn = pauseGo.AddComponent<Button>();
+            pauseBtn.targetGraphic = pauseImg;
+            pauseBtn.onClick.AddListener(TogglePause);
+            CreateTextObj(pauseGo.transform, "Txt", "II", Vector2.zero, new Vector2(36f, 20f), 11, Color.white, TextAnchor.MiddleCenter);
+
+            // 2. Combo Counters (Top-Left / Top-Right below portraits, displaying both digits AND official HITS label)
+            BuildComboCorner(true, hitsLblSp, out _p1ComboDigitsRoot, out _p1HitsLabelImg, out _p1ComboTxt);
+            BuildComboCorner(false, hitsLblSp, out _p2ComboDigitsRoot, out _p2HitsLabelImg, out _p2ComboTxt);
+
+            // 3. Official Center Round / KO / Winner Banner
             _bannerImg = CreateHudBox(_hudRoot.transform, "BannerImg", new Vector2(0, 58), new Vector2(460, 130), Color.white);
             _bannerImg.preserveAspect = true;
             _bannerImg.gameObject.SetActive(false);
             _bannerTxt = CreateTextObj(_hudRoot.transform, "Banner", "", new Vector2(0, 45), new Vector2(900, 90), 50, new Color(1f, 0.85f, 0.2f), TextAnchor.MiddleCenter).GetComponent<Text>();
+            AddOutline(_bannerTxt.gameObject, Color.black, 2f);
 
-            // Bottom Qi / Energy / Assist Bars + Frames
-            _p1QiFill = CreateHudBar(_hudRoot.transform, "P1Qi", new Vector2(-430, -320), new Vector2(320, 16), new Color(0.25f, 0.72f, 1f), Image.OriginHorizontal.Left);
-            if (qFrameSp != null) CreateHudBox(_hudRoot.transform, "P1QFrame", new Vector2(-430, -320), new Vector2(330, 36), Color.white).sprite = qFrameSp;
-            _p1EnergyFill = CreateHudBar(_hudRoot.transform, "P1Eng", new Vector2(-430, -296), new Vector2(240, 12), new Color(1f, 0.9f, 0.25f), Image.OriginHorizontal.Left);
-            if (engFrameSp != null) { _p1EnergyFill.sprite = engFrameSp; _p1EnergyFill.color = Color.white; }
-            _p1FzFill = CreateHudBar(_hudRoot.transform, "P1Fz", new Vector2(-520, -278), new Vector2(120, 8), new Color(0.45f, 1f, 0.45f), Image.OriginHorizontal.Left);
+            // 4. Bottom-Left & Bottom-Right Official Qi + Assist Corners (clean upright READY + 0..3 digits)
+            BuildQiCorner(true);
+            BuildQiCorner(false);
 
-            _p2QiFill = CreateHudBar(_hudRoot.transform, "P2Qi", new Vector2(430, -320), new Vector2(320, 16), new Color(0.25f, 0.72f, 1f), Image.OriginHorizontal.Right);
-            if (qFrameSp != null)
-            {
-                var q2 = CreateHudBox(_hudRoot.transform, "P2QFrame", new Vector2(430, -320), new Vector2(330, 36), Color.white);
-                q2.sprite = qFrameSp; q2.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            }
-            _p2EnergyFill = CreateHudBar(_hudRoot.transform, "P2Eng", new Vector2(430, -296), new Vector2(240, 12), new Color(1f, 0.9f, 0.25f), Image.OriginHorizontal.Right);
-            if (engFrameSp != null) { _p2EnergyFill.sprite = engFrameSp; _p2EnergyFill.color = Color.white; }
-            _p2FzFill = CreateHudBar(_hudRoot.transform, "P2Fz", new Vector2(520, -278), new Vector2(120, 8), new Color(0.45f, 1f, 0.45f), Image.OriginHorizontal.Right);
-
-            // Training labels
-            _trainingTxt = CreateTextObj(_hudRoot.transform, "TrainingInfo", "", new Vector2(0, 255), new Vector2(640, 28), 15, new Color(0.7f, 1f, 0.8f), TextAnchor.MiddleCenter).GetComponent<Text>();
-            _inputHistoryTxt = CreateTextObj(_hudRoot.transform, "InputHist", "", new Vector2(-530, 0), new Vector2(160, 280), 16, new Color(1f, 0.95f, 0.7f), TextAnchor.UpperLeft).GetComponent<Text>();
-
-            // Quick pause button
-            CreateMenuBtn(_hudRoot.transform, "II", new Vector2(0, 265), new Vector2(48, 28), new Color(0.18f, 0.20f, 0.26f, 0.8f), TogglePause);
+            // 5. Training labels
+            _trainingTxt = CreateTextObj(_hudRoot.transform, "TrainingInfo", "", new Vector2(0, 212), new Vector2(680, 28), 15, new Color(0.7f, 1f, 0.8f), TextAnchor.MiddleCenter).GetComponent<Text>();
+            AddOutline(_trainingTxt.gameObject, Color.black, 1.2f);
+            _inputHistoryTxt = CreateTextObj(_hudRoot.transform, "InputHist", "", new Vector2(-530, -10), new Vector2(160, 240), 16, new Color(1f, 0.95f, 0.7f), TextAnchor.UpperLeft).GetComponent<Text>();
+            AddOutline(_inputHistoryTxt.gameObject, Color.black, 1.2f);
         }
+
+        private void BuildComboCorner(bool isP1, Sprite hitsLblSp, out Transform digitsRoot, out Image labelImg, out Text fallbackTxt)
+        {
+            var go = new GameObject(isP1 ? "P1ComboRoot" : "P2ComboRoot");
+            go.transform.SetParent(_hudRoot.transform, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = isP1 ? new Vector2(0f, 1f) : new Vector2(1f, 1f);
+            rt.pivot = isP1 ? new Vector2(0f, 0.5f) : new Vector2(1f, 0.5f);
+            rt.anchoredPosition = isP1 ? new Vector2(26f, -150f) : new Vector2(-26f, -150f);
+            rt.sizeDelta = new Vector2(220f, 48f);
+
+            var digitsBox = CreateHudBox(rt, "Digits", new Vector2(-42f, 0f), new Vector2(110f, 46f), Color.clear);
+            digitsRoot = digitsBox.transform;
+
+            labelImg = CreateHudBox(rt, "HitsLbl", new Vector2(54f, -4f), new Vector2(74f, 38f), Color.white);
+            labelImg.sprite = hitsLblSp;
+            labelImg.preserveAspect = true;
+            labelImg.gameObject.SetActive(false);
+
+            fallbackTxt = CreateTextObj(rt, "Txt", "", Vector2.zero, new Vector2(220f, 44f), 26, new Color(1f, 0.7f, 0.15f), TextAnchor.MiddleCenter).GetComponent<Text>();
+            AddOutline(fallbackTxt.gameObject, Color.black, 1.5f);
+        }
+
+        private void BuildQiCorner(bool isP1)
+        {
+            var barFrameSp = _loader.LoadUiSprite("fight_qbar_barframe.png");
+            var fzFrameSp = _loader.LoadUiSprite("fight_qbar_fzframe.png");
+            var faceFrameSp = _loader.LoadUiSprite("fight_qbar_faceframe.png");
+            var fzRingSp = _loader.LoadUiSprite("fight_qbar_fzring.png");
+            var readySp = _loader.LoadUiSprite("fight_qbar_ready.png");
+
+            var cornerGo = new GameObject(isP1 ? "P1QiRoot" : "P2QiRoot");
+            cornerGo.transform.SetParent(_hudRoot.transform, false);
+            var cornerRt = cornerGo.AddComponent<RectTransform>();
+            cornerRt.anchorMin = cornerRt.anchorMax = isP1 ? Vector2.zero : new Vector2(1f, 0f);
+            cornerRt.pivot = isP1 ? Vector2.zero : new Vector2(1f, 0f);
+            cornerRt.anchoredPosition = isP1 ? new Vector2(22f, 16f) : new Vector2(-22f, 16f);
+            cornerRt.sizeDelta = new Vector2(242f, 51f);
+            cornerRt.localScale = new Vector3(1.32f, 1.32f, 1f);
+
+            float barFrameX = isP1 ? 51f : 0f;
+            float troughX = isP1 ? 61f : 56f;
+            float digitX = isP1 ? 200f : 26f;
+            float hexX = isP1 ? 0f : 176f;
+            var originH = Image.OriginHorizontal.Left; // mirrorX already flips local Left -> Right for P2
+
+            CreatePixelImg(cornerRt, "QBarBack", troughX, 33f, 125f, 10f, null, new Color(0.05f, 0.07f, 0.10f, 0.78f));
+            CreatePixelImg(cornerRt, "QBarFrame", barFrameX, 26f, 191f, 23f, barFrameSp, barFrameSp != null ? Color.white : new Color(0.15f, 0.25f, 0.35f, 0.9f), mirrorX: !isP1);
+
+            var qiBase = CreatePixelFilledBar(cornerRt, "QiBaseFill", troughX, 33f, 125f, 10f, _qiFillSprites[0], Color.white, originH, mirrorX: !isP1);
+            qiBase.gameObject.SetActive(false);
+            var qiFill = CreatePixelFilledBar(cornerRt, "QiFill", troughX, 33f, 125f, 10f, _qiFillSprites[0], _qiFillSprites[0] != null ? Color.white : new Color(0.2f, 0.8f, 1f), originH, mirrorX: !isP1);
+
+            var qiDigit = CreatePixelImg(cornerRt, "QiDigit", digitX, 30.5f, 16f, 14f, _qiDigits[0], _qiDigits[0] != null ? Color.white : Color.clear);
+            qiDigit.preserveAspect = true;
+
+            CreatePixelImg(cornerRt, "FzHexBg", hexX, 4f, 66f, 47f, fzFrameSp, fzFrameSp != null ? Color.white : new Color(0.1f, 0.14f, 0.2f, 0.9f));
+
+            var ringImg = CreatePixelImg(cornerRt, "FzRing", hexX + 1f, 5f, 64f, 45f, fzRingSp, fzRingSp != null ? Color.white : new Color(1f, 0.65f, 0.2f));
+            ringImg.type = Image.Type.Filled;
+            ringImg.fillMethod = Image.FillMethod.Vertical;
+            ringImg.fillOrigin = (int)Image.OriginVertical.Bottom;
+            ringImg.fillAmount = 1f;
+
+            CreatePixelImg(cornerRt, "FzFaceFrame", hexX + 5.5f, 8f, 55f, 39f, faceFrameSp, faceFrameSp != null ? Color.white : new Color(0.08f, 0.08f, 0.12f, 0.95f));
+
+            var astFace = CreatePixelImg(cornerRt, "AssistFace", hexX + 12f, 11f, 42f, 33f, null, Color.clear, mirrorX: !isP1);
+            astFace.preserveAspect = true;
+
+            var readyImg = CreatePixelImg(cornerRt, "ReadyBadge", hexX + 16.5f, 0f, 33f, 12f, readySp, Color.white);
+            readyImg.preserveAspect = true;
+            readyImg.gameObject.SetActive(false);
+
+            if (isP1)
+            {
+                _p1QiBaseFill = qiBase;
+                _p1QiFill = qiFill;
+                _p1QiDigitImg = qiDigit;
+                _p1AssistFaceImg = astFace;
+                _p1AssistReadyImg = readyImg;
+            }
+            else
+            {
+                _p2QiBaseFill = qiBase;
+                _p2QiFill = qiFill;
+                _p2QiDigitImg = qiDigit;
+                _p2AssistFaceImg = astFace;
+                _p2AssistReadyImg = readyImg;
+            }
+        }
+
+        private Image _p1FzRing => _p1AssistFaceImg != null ? _p1AssistFaceImg.transform.parent.Find("FzRing")?.GetComponent<Image>() : null;
+        private Image _p2FzRing => _p2AssistFaceImg != null ? _p2AssistFaceImg.transform.parent.Find("FzRing")?.GetComponent<Image>() : null;
 
         private void UpdateBattleHud(MatchEngine engine)
         {
@@ -694,42 +844,54 @@ namespace Bvn.UnityLayer
             {
                 _p1HpFill.fillAmount = Mathf.Clamp01(engine.P1.Hp / Mathf.Max(1f, engine.P1.HpMax));
                 _p1HpTrail.fillAmount = Mathf.Clamp01(engine.P1.HpRedTrail / Mathf.Max(1f, engine.P1.HpMax));
-                _p1QiFill.fillAmount = Mathf.Clamp01(engine.P1.Qi / BvnConfig.QiMax);
-                _p1QiFill.color = engine.P1.Qi >= 300 ? new Color(1f, 0.3f, 0.25f) : (engine.P1.Qi >= 100 ? new Color(1f, 0.85f, 0.2f) : new Color(0.25f, 0.72f, 1f));
-                _p1EnergyFill.fillAmount = Mathf.Clamp01(engine.P1.Energy / BvnConfig.EnergyMax);
-                _p1FzFill.fillAmount = Mathf.Clamp01(engine.P1.FzQi / BvnConfig.FzQiMax);
+                UpdateEnergyBar(_p1EnergyFill, _p1EnergyLabelImg, engine.P1);
+                UpdateQiCorner(_p1QiBaseFill, _p1QiFill, _p1QiDigitImg, _p1FzRing, _p1AssistReadyImg, _p1AssistFaceImg, engine.P1);
                 _p1NameTxt.text = engine.P1.VariantId;
                 _p1WinsTxt.text = _p1WinOrbs[0]?.sprite == null && engine.P1Wins > 0 ? new string('*', engine.P1Wins) : "";
                 UpdateWinOrbs(_p1WinOrbs, engine.P1Wins);
                 int p1Hits = engine.P2 != null ? engine.P2.ComboCount : 0;
-                RenderComboCounter(_p1ComboDigitsRoot, _p1ComboTxt, p1Hits);
+                RenderComboCounter(_p1ComboDigitsRoot, _p1HitsLabelImg, _p1ComboTxt, p1Hits);
                 ApplyHudPortrait(_p1FaceImg, engine.P1);
             }
             if (engine.P2 != null)
             {
                 _p2HpFill.fillAmount = Mathf.Clamp01(engine.P2.Hp / Mathf.Max(1f, engine.P2.HpMax));
                 _p2HpTrail.fillAmount = Mathf.Clamp01(engine.P2.HpRedTrail / Mathf.Max(1f, engine.P2.HpMax));
-                _p2QiFill.fillAmount = Mathf.Clamp01(engine.P2.Qi / BvnConfig.QiMax);
-                _p2QiFill.color = engine.P2.Qi >= 300 ? new Color(1f, 0.3f, 0.25f) : (engine.P2.Qi >= 100 ? new Color(1f, 0.85f, 0.2f) : new Color(0.25f, 0.72f, 1f));
-                _p2EnergyFill.fillAmount = Mathf.Clamp01(engine.P2.Energy / BvnConfig.EnergyMax);
-                _p2FzFill.fillAmount = Mathf.Clamp01(engine.P2.FzQi / BvnConfig.FzQiMax);
+                UpdateEnergyBar(_p2EnergyFill, _p2EnergyLabelImg, engine.P2);
+                UpdateQiCorner(_p2QiBaseFill, _p2QiFill, _p2QiDigitImg, _p2FzRing, _p2AssistReadyImg, _p2AssistFaceImg, engine.P2);
                 _p2NameTxt.text = engine.P2.VariantId;
                 _p2WinsTxt.text = _p2WinOrbs[0]?.sprite == null && engine.P2Wins > 0 ? new string('*', engine.P2Wins) : "";
                 UpdateWinOrbs(_p2WinOrbs, engine.P2Wins);
                 int p2Hits = engine.P1 != null ? engine.P1.ComboCount : 0;
-                RenderComboCounter(_p2ComboDigitsRoot, _p2ComboTxt, p2Hits);
+                RenderComboCounter(_p2ComboDigitsRoot, _p2HitsLabelImg, _p2ComboTxt, p2Hits);
                 ApplyHudPortrait(_p2FaceImg, engine.P2);
             }
 
-            if (engine.TimeRemainingSec >= 0 && _timeDigits[0] != null)
+            if (engine.TimeRemainingSec < 0)
             {
+                HideSpriteDigits(_timerDigitsRoot);
+                if (_timerInfImg != null && _timerInfImg.sprite != null)
+                {
+                    _timerInfImg.gameObject.SetActive(true);
+                    _timerTxt.text = "";
+                }
+                else
+                {
+                    if (_timerInfImg != null) _timerInfImg.gameObject.SetActive(false);
+                    _timerTxt.text = "∞";
+                }
+            }
+            else if (_timeDigits[0] != null)
+            {
+                if (_timerInfImg != null) _timerInfImg.gameObject.SetActive(false);
                 _timerTxt.text = "";
-                RenderSpriteDigits(_timerDigitsRoot, engine.TimeRemainingSec.ToString("D2"), _timeDigits, 28f, 38f);
+                RenderSpriteDigits(_timerDigitsRoot, engine.TimeRemainingSec.ToString("D2"), _timeDigits, 19f, 26f);
             }
             else
             {
+                if (_timerInfImg != null) _timerInfImg.gameObject.SetActive(false);
                 HideSpriteDigits(_timerDigitsRoot);
-                _timerTxt.text = engine.TimeRemainingSec < 0 ? "∞" : engine.TimeRemainingSec.ToString();
+                _timerTxt.text = engine.TimeRemainingSec.ToString("D2");
             }
 
             UpdateBannerVisual(engine.BannerMessage);
@@ -746,30 +908,114 @@ namespace Bvn.UnityLayer
             }
         }
 
+        private void UpdateEnergyBar(Image fill, Image labelImg, FighterEntity fighter)
+        {
+            if (fill == null) return;
+            float frac = Mathf.Clamp01(fighter.Energy / BvnConfig.EnergyMax);
+            fill.fillAmount = frac;
+            bool warn = fighter.EnergyOverLoad || frac < 0.30f;
+            if (warn)
+            {
+                bool redPhase = fighter.EnergyOverLoad || ((Time.frameCount / 6) % 2 == 0);
+                Sprite s = (redPhase && _energyFillOverloadSp != null) ? _energyFillOverloadSp : _energyFillNormalSp;
+                if (s != null) fill.sprite = s;
+                fill.color = s != null ? Color.white : (redPhase ? new Color(1f, 0.2f, 0.25f) : new Color(0.25f, 0.85f, 1f));
+            }
+            else
+            {
+                if (_energyFillNormalSp != null) fill.sprite = _energyFillNormalSp;
+                fill.color = _energyFillNormalSp != null ? Color.white : new Color(0.25f, 0.85f, 1f);
+            }
+            if (labelImg != null)
+            {
+                bool isNaruto = fighter.Variant != null && fighter.Variant.ComicType == 1;
+                Sprite lSp = isNaruto ? _energyLabelNarutoSp : _energyLabelBleachSp;
+                labelImg.sprite = lSp;
+                labelImg.color = lSp != null ? Color.white : Color.clear;
+            }
+        }
+
+        private void UpdateQiCorner(Image baseFill, Image fill, Image digitImg, Image fzRing, Image readyImg, Image assistFace, FighterEntity fighter)
+        {
+            float qiNorm = BvnConfig.ClampF(fighter.Qi / 100f, 0f, 3f);
+            int tier = Math.Min(3, (int)qiNorm);
+            if (baseFill != null)
+            {
+                if (tier >= 1 && _qiFillSprites[tier - 1] != null)
+                {
+                    baseFill.gameObject.SetActive(true);
+                    baseFill.sprite = tier >= 3 && _qiFillSprites[3] != null ? _qiFillSprites[3] : _qiFillSprites[tier - 1];
+                    baseFill.color = Color.white;
+                    baseFill.fillAmount = 1f;
+                }
+                else
+                {
+                    baseFill.gameObject.SetActive(false);
+                }
+            }
+            if (fill != null)
+            {
+                Sprite tierSp = _qiFillSprites[tier] ?? _qiFillSprites[0];
+                if (tierSp != null)
+                {
+                    fill.sprite = tierSp;
+                    fill.color = Color.white;
+                }
+                else
+                {
+                    fill.color = tier >= 3 ? new Color(1f, 0.25f, 0.22f) : (tier >= 1 ? new Color(1f, 0.82f, 0.2f) : new Color(0.2f, 0.78f, 1f));
+                }
+                fill.fillAmount = tier >= 3 ? 1f : Mathf.Clamp01(qiNorm - tier);
+            }
+            if (digitImg != null)
+            {
+                Sprite dSp = _qiDigits[tier];
+                digitImg.sprite = dSp;
+                digitImg.color = dSp != null ? Color.white : Color.clear;
+            }
+            float fzFrac = Mathf.Clamp01(fighter.FzQi / BvnConfig.FzQiMax);
+            if (fzRing != null)
+                fzRing.fillAmount = fzFrac;
+            if (readyImg != null)
+                readyImg.gameObject.SetActive(fzFrac >= 0.999f && readyImg.sprite != null);
+            ApplyAssistPortrait(assistFace, fighter);
+        }
+
         private void UpdateWinOrbs(Image[] orbs, int wins)
         {
             for (int i = 0; i < orbs.Length; i++)
             {
                 if (orbs[i] == null) continue;
-                orbs[i].color = i < wins ? new Color(1f, 0.9f, 0.25f, 1f) : new Color(0.3f, 0.3f, 0.35f, 0.45f);
+                orbs[i].color = i < wins ? new Color(1f, 0.9f, 0.25f, 1f) : new Color(0.25f, 0.28f, 0.34f, 0.45f);
             }
         }
 
-        private void RenderComboCounter(Transform digitsRoot, Text fallbackTxt, int hits)
+        private void RenderComboCounter(Transform digitsRoot, Image labelImg, Text fallbackTxt, int hits)
         {
             if (hits < 2)
             {
                 fallbackTxt.text = "";
                 HideSpriteDigits(digitsRoot);
+                if (labelImg != null) labelImg.gameObject.SetActive(false);
                 return;
             }
             if (_hitsDigits[0] != null)
             {
-                RenderSpriteDigits(digitsRoot, hits.ToString(), _hitsDigits, 30f, 38f);
-                fallbackTxt.text = _bitmapFont == null ? "      HITS!" : "";
+                RenderSpriteDigits(digitsRoot, hits.ToString(), _hitsDigits, 32f, 42f);
+                if (labelImg != null && labelImg.sprite != null)
+                {
+                    labelImg.gameObject.SetActive(true);
+                    fallbackTxt.text = "";
+                }
+                else
+                {
+                    if (labelImg != null) labelImg.gameObject.SetActive(false);
+                    fallbackTxt.text = "      HITS!";
+                }
             }
             else
             {
+                if (labelImg != null) labelImg.gameObject.SetActive(false);
                 fallbackTxt.text = $"{hits} HITS!";
             }
         }
@@ -882,12 +1128,89 @@ namespace Bvn.UnityLayer
             }
         }
 
+        private void ApplyAssistPortrait(Image img, FighterEntity fighter)
+        {
+            if (img == null || fighter == null) return;
+            Sprite sp = null;
+            var ast = fighter.AssistCatalog;
+            if (ast != null && (ast.Faces.TryGetValue("face", out var faceFile) || ast.Faces.TryGetValue("face_bar", out faceFile)))
+                sp = _loader.LoadFaceSprite("Assists", ast.Pack, faceFile);
+            if (sp != null)
+            {
+                img.sprite = sp;
+                img.color = Color.white;
+                img.preserveAspect = true;
+            }
+            else
+            {
+                img.sprite = null;
+                img.color = Color.clear;
+            }
+        }
+
+        private static void SetPixelRect(RectTransform rt, float x, float yFromTop, float w, float h, bool mirrorX = false)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(w, h);
+            rt.anchoredPosition = new Vector2(x + w * 0.5f, -(yFromTop + h * 0.5f));
+            if (mirrorX) rt.localScale = new Vector3(-1f, 1f, 1f);
+        }
+
+        private static Image CreatePixelImg(Transform parent, string name, float x, float yFromTop, float w, float h, Sprite sp, Color c, bool mirrorX = false)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            SetPixelRect(rt, x, yFromTop, w, h, mirrorX);
+            var im = go.AddComponent<Image>();
+            im.sprite = sp;
+            im.color = c;
+            return im;
+        }
+
+        private static Image CreatePixelFilledBar(Transform parent, string name, float x, float yFromTop, float w, float h, Sprite sp, Color c, Image.OriginHorizontal origin, bool mirrorX = false)
+        {
+            var im = CreatePixelImg(parent, name, x, yFromTop, w, h, sp, c, mirrorX);
+            im.type = Image.Type.Filled;
+            im.fillMethod = Image.FillMethod.Horizontal;
+            im.fillOrigin = (int)origin;
+            im.fillAmount = 1f;
+            return im;
+        }
+
+        private Text CreatePixelText(Transform parent, string name, string text, float x, float yFromTop, float w, float h, int fontSize, Color c, TextAnchor align)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            SetPixelRect(rt, x, yFromTop, w, h);
+            var t = go.AddComponent<Text>();
+            t.font = _font;
+            t.text = text;
+            t.fontSize = fontSize;
+            t.color = c;
+            t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            AddOutline(go, new Color(0f, 0f, 0f, 0.92f), 1.1f);
+            return t;
+        }
+
+        private static void AddOutline(GameObject go, Color c, float dist = 1.2f)
+        {
+            var ol = go.AddComponent<Outline>();
+            ol.effectColor = c;
+            ol.effectDistance = new Vector2(dist, -dist);
+        }
+
         private void BuildPauseOverlay()
         {
             CreateBannerText(_pauseRoot.transform, "PAUSED", new Vector2(0, 140), 42, new Color(1f, 0.85f, 0.25f));
-            CreateMenuBtn(_pauseRoot.transform, "RESUME FIGHT", new Vector2(0, 40), new Vector2(280, 48), new Color(0.22f, 0.54f, 0.34f), () => SetPaused(false));
-            CreateMenuBtn(_pauseRoot.transform, "RESTART MATCH", new Vector2(0, -25), new Vector2(280, 46), new Color(0.24f, 0.42f, 0.68f), () => { SetPaused(false); _root.StartBattleFromFlow(); });
-            CreateMenuBtn(_pauseRoot.transform, "EXIT TO MENU", new Vector2(0, -90), new Vector2(280, 46), new Color(0.68f, 0.22f, 0.18f), () => { SetPaused(false); _root.ExitBattleToMenu(); });
+            CreateMenuBtn(_pauseRoot.transform, "RESUME FIGHT", new Vector2(0, 40), new Vector2(280, 48), new Color(0.16f, 0.48f, 0.30f), () => SetPaused(false));
+            CreateMenuBtn(_pauseRoot.transform, "RESTART MATCH", new Vector2(0, -25), new Vector2(280, 46), new Color(0.18f, 0.38f, 0.64f), () => { SetPaused(false); _root.StartBattleFromFlow(); });
+            CreateMenuBtn(_pauseRoot.transform, "EXIT TO MENU", new Vector2(0, -90), new Vector2(280, 46), new Color(0.62f, 0.18f, 0.16f), () => { SetPaused(false); _root.ExitBattleToMenu(); });
         }
 
         private void BuildTouchPad()
@@ -961,25 +1284,6 @@ namespace Bvn.UnityLayer
             return im;
         }
 
-        private Image CreateHudBar(Transform parent, string name, Vector2 pos, Vector2 size, Color c, Image.OriginHorizontal origin)
-        {
-            var bg = CreateHudBox(parent, name + "_Bg", pos, size, new Color(0.08f, 0.08f, 0.1f, 0.85f));
-            var fillGo = new GameObject(name);
-            fillGo.transform.SetParent(bg.transform, false);
-            var rt = fillGo.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(2, 2);
-            rt.offsetMax = new Vector2(-2, -2);
-            var img = fillGo.AddComponent<Image>();
-            img.color = c;
-            img.type = Image.Type.Filled;
-            img.fillMethod = Image.FillMethod.Horizontal;
-            img.fillOrigin = (int)origin;
-            img.fillAmount = 1f;
-            return img;
-        }
-
         private GameObject CreateTextObj(Transform parent, string name, string text, Vector2 pos, Vector2 size, int fontSize, Color c, TextAnchor align)
         {
             var go = new GameObject(name);
@@ -1000,10 +1304,11 @@ namespace Bvn.UnityLayer
 
         private void CreateBannerText(Transform parent, string text, Vector2 pos, int fontSize, Color c)
         {
-            CreateTextObj(parent, "Lbl_" + text, text, pos, new Vector2(1050, fontSize + 24), fontSize, c, TextAnchor.MiddleCenter);
+            var go = CreateTextObj(parent, "Lbl_" + text, text, pos, new Vector2(1050, fontSize + 24), fontSize, c, TextAnchor.MiddleCenter);
+            AddOutline(go, new Color(0f, 0f, 0f, 0.85f), 1.2f);
         }
 
-        private Button CreateMenuBtn(Transform parent, string label, Vector2 pos, Vector2 size, Color bgColor, Action onClick)
+        private Button CreateMenuBtn(Transform parent, string label, Vector2 pos, Vector2 size, Color bgColor, Action onClick, Color? borderColor = null)
         {
             var go = new GameObject("Btn_" + (string.IsNullOrEmpty(label) ? "Card" : label));
             go.transform.SetParent(parent, false);
@@ -1012,11 +1317,15 @@ namespace Bvn.UnityLayer
             rt.sizeDelta = size;
             var img = go.AddComponent<Image>();
             img.color = bgColor;
+            AddOutline(go, borderColor ?? new Color(0.24f, 0.78f, 0.94f, 0.55f), 1.5f);
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick?.Invoke());
             if (!string.IsNullOrEmpty(label))
-                CreateTextObj(go.transform, "Txt", label, Vector2.zero, size - new Vector2(12, 8), 18, Color.white, TextAnchor.MiddleCenter);
+            {
+                var txtGo = CreateTextObj(go.transform, "Txt", label, Vector2.zero, size - new Vector2(12, 8), 18, Color.white, TextAnchor.MiddleCenter);
+                AddOutline(txtGo, new Color(0f, 0f, 0f, 0.85f), 1f);
+            }
             return btn;
         }
 

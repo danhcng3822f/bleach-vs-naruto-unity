@@ -16,6 +16,7 @@ namespace Bvn.Core
         public float MinZoom = 1.0f;
         public float MaxZoom = 2.0f;
         public float TweenSpeed = 6.0f;
+        public float ViewportAspect = 4f / 3f;
 
         public float CenterX = 400f;
         public float CenterY = 300f;
@@ -37,6 +38,14 @@ namespace Bvn.Core
         public float ShakeOffsetX { get; private set; }
         public float ShakeOffsetY { get; private set; }
 
+        public float GetEffectiveMinZoom()
+        {
+            float stageW = Math.Max(1f, StageRight - StageLeft);
+            float aspect = Math.Max(1.0f, ViewportAspect);
+            float visibleWAtZoom1 = ScreenH * aspect;
+            return Math.Max(1.0f, visibleWAtZoom1 / stageW);
+        }
+
         public void SetStageBounds(MapBundleData map)
         {
             if (map == null) return;
@@ -45,15 +54,11 @@ namespace Bvn.Core
             StageBottom = map.Bottom;
             if (map.Layers.TryGetValue("map", out var ml) && ml.W > 0)
             {
-                // Clamp camera viewport to rendered map layer so no black borders show
-                StageLeft = Math.Min(StageLeft, ml.X);
-                StageRight = Math.Max(StageRight, ml.X + ml.W);
+                // Clamp camera viewport strictly to rendered map layer so no black borders show
                 StageLeft = ml.X;
                 StageRight = ml.X + ml.W;
             }
-            float stageWidth = Math.Max(ScreenW, StageRight - StageLeft);
-            MinZoom = ScreenW / stageWidth;
-            if (MinZoom > 1.0f) MinZoom = 1.0f;
+            MinZoom = GetEffectiveMinZoom();
             Zoom = MinZoom;
             _targetZoom = Zoom;
             CenterX = (StageLeft + StageRight) * 0.5f;
@@ -97,6 +102,8 @@ namespace Bvn.Core
                 CenterY += (_targetCenterY - CenterY) * alpha;
                 Zoom += (_targetZoom - Zoom) * alpha;
             }
+            Zoom = Math.Max(Zoom, GetEffectiveMinZoom());
+            ClampCenterToStage(ref CenterX, ref CenterY, Zoom);
 
             if (_shakeFrames > 0)
             {
@@ -111,11 +118,33 @@ namespace Bvn.Core
             }
         }
 
+        private void ClampCenterToStage(ref float cx, ref float cy, float zoom)
+        {
+            float aspect = Math.Max(1.0f, ViewportAspect);
+            float halfW = (ScreenH * 0.5f * aspect) / zoom;
+            float halfH = (ScreenH * 0.5f) / zoom;
+            if (StageRight - StageLeft <= halfW * 2f)
+                cx = (StageLeft + StageRight) * 0.5f;
+            else
+                cx = BvnConfig.ClampF(cx, StageLeft + halfW, StageRight - halfW);
+
+            float minCY = StageBottom - ScreenH + halfH;
+            float maxCY = StageBottom - halfH;
+            if (maxCY < minCY)
+                cy = (minCY + maxCY) * 0.5f;
+            else
+                cy = BvnConfig.ClampF(cy, minCY, maxCY);
+        }
+
         private void ComputeTarget()
         {
+            float effMinZoom = GetEffectiveMinZoom();
+            MinZoom = effMinZoom;
+            float effMaxZoom = Math.Max(effMinZoom, 2.0f);
+
             if (_focusOne != null && _focusOne.IsActive)
             {
-                _targetZoom = Math.Min(MaxZoom, Math.Max(1.35f, MinZoom));
+                _targetZoom = BvnConfig.ClampF(Math.Max(effMinZoom, 1.35f), effMinZoom, Math.Max(effMinZoom, 2.35f));
                 _targetCenterX = _focusOne.X;
                 _targetCenterY = _focusOne.Y - 40f;
             }
@@ -123,34 +152,22 @@ namespace Bvn.Core
             {
                 float minX = Math.Min(_focusA.X, _focusB.X);
                 float maxX = Math.Max(_focusA.X, _focusB.X);
-                float spanX = Math.Abs(maxX - minX) + 300f;
+                float spanX = Math.Abs(maxX - minX) + 260f;
                 float minY = Math.Min(_focusA.Y, _focusB.Y) - 90f;
                 float maxY = Math.Max(_focusA.Y, _focusB.Y) + 40f;
-                float spanY = Math.Abs(maxY - minY) + 180f;
+                float spanY = Math.Abs(maxY - minY) + 170f;
 
-                float zx = ScreenW / Math.Max(1f, spanX);
+                float aspect = Math.Max(1.0f, ViewportAspect);
+                float viewWAt1 = ScreenH * aspect;
+                float zx = viewWAt1 / Math.Max(1f, spanX);
                 float zy = ScreenH / Math.Max(1f, spanY);
-                float z = Math.Min(zx, zy);
-                if (z < MinZoom) z = MinZoom;
-                if (z > 1.35f) z = 1.35f;
+                float z = BvnConfig.ClampF(Math.Min(zx, zy), effMinZoom, effMaxZoom);
                 _targetZoom = z;
                 _targetCenterX = (minX + maxX) * 0.5f;
                 _targetCenterY = (minY + maxY) * 0.5f;
             }
 
-            float halfW = (ScreenW * 0.5f) / _targetZoom;
-            float halfH = (ScreenH * 0.5f) / _targetZoom;
-            if (StageRight - StageLeft <= halfW * 2f)
-                _targetCenterX = (StageLeft + StageRight) * 0.5f;
-            else
-                _targetCenterX = BvnConfig.ClampF(_targetCenterX, StageLeft + halfW, StageRight - halfW);
-
-            float minCY = StageBottom - ScreenH + halfH;
-            float maxCY = StageBottom - halfH;
-            if (maxCY < minCY)
-                _targetCenterY = (minCY + maxCY) * 0.5f;
-            else
-                _targetCenterY = BvnConfig.ClampF(_targetCenterY, minCY, maxCY);
+            ClampCenterToStage(ref _targetCenterX, ref _targetCenterY, _targetZoom);
         }
     }
 }

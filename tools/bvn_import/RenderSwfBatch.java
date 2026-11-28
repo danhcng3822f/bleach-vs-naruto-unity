@@ -360,6 +360,43 @@ public class RenderSwfBatch {
         }
     }
 
+    static void stripNamedTagsRecursive(SWF swf, DefineSpriteTag sp, Set<String> hideNames, Set<Integer> visitedSprites) {
+        if (sp == null || hideNames == null || hideNames.isEmpty() || visitedSprites.contains(sp.spriteId)) return;
+        visitedSprites.add(sp.spriteId);
+
+        List<Tag> toRemove = new ArrayList<>();
+        Set<Integer> childSprites = new HashSet<>();
+        for (Tag t : sp.getTags()) {
+            if (t instanceof PlaceObjectTypeTag) {
+                PlaceObjectTypeTag pt = (PlaceObjectTypeTag) t;
+                String inst = pt.getInstanceName();
+                if (inst != null && hideNames.contains(inst)) {
+                    toRemove.add(t);
+                } else {
+                    int cid = pt.getCharacterId();
+                    if (cid > 0) {
+                        CharacterTag ct = swf.getCharacter(cid);
+                        if (ct instanceof DefineSpriteTag) {
+                            childSprites.add(cid);
+                        }
+                    }
+                }
+            }
+        }
+        for (Tag rt : toRemove) {
+            sp.removeTag(rt);
+        }
+        if (!toRemove.isEmpty()) {
+            sp.resetTimeline();
+        }
+        for (int cid : childSprites) {
+            CharacterTag ct = swf.getCharacter(cid);
+            if (ct instanceof DefineSpriteTag) {
+                stripNamedTagsRecursive(swf, (DefineSpriteTag) ct, hideNames, visitedSprites);
+            }
+        }
+    }
+
     static Map<String, Object> extractSpriteTimeline(
             SWF swf,
             DefineSpriteTag sp,
@@ -983,7 +1020,7 @@ public class RenderSwfBatch {
     }
 
     static void renderFramesSpec(String swfPath, String specPath) throws Exception {
-        // spec lines: SYM:<sym>:<frameExpr>:<outPng>:<TRIM|STAGE>
+        // spec lines: SYM|CID:<target>:<frameExpr>:<outPng>:<TRIM|STAGE>[:<hideCsv>]
         List<String[]> jobs = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(specPath), StandardCharsets.UTF_8))) {
             String line;
@@ -1005,27 +1042,47 @@ public class RenderSwfBatch {
                 if (outPng.getParentFile() != null) outPng.getParentFile().mkdirs();
                 boolean trim = "TRIM".equals(job[4]);
 
-                CharacterTag ct = swf.getCharacter(cid);
-                if (ct instanceof ImageTag) {
-                    SerializableImage si = ((ImageTag) ct).getImageCached();
-                    if (si != null) ImageIO.write(si.getBufferedImage(), "PNG", outPng);
-                    continue;
+                Set<String> hideSet = new HashSet<>();
+                if (job.length > 5 && !job[5].trim().isEmpty()) {
+                    for (String hn : job[5].split(",")) {
+                        if (!hn.trim().isEmpty()) hideSet.add(hn.trim());
+                    }
                 }
-                if (!(ct instanceof DefineSpriteTag)) continue;
-                DefineSpriteTag sp = (DefineSpriteTag) ct;
-                Timeline tl = sp.getTimeline();
-                int fi = resolveFrameExpr(tl, job[2]);
-                RECT r = trim ? computeSpriteRenderRect(swf, sp, null, false) : swf.displayRect;
-                SerializableImage simg = SWF.frameToImageGet(
-                        tl, fi, fi, null, 0, r,
-                        new Matrix(), new ColorTransform(), null, 1.0, false, 1
-                );
-                if (simg == null) continue;
-                if (trim) {
-                    int[] dummy = new int[4];
-                    saveTrimmedFromImage(simg, r, outPng, dummy);
-                } else {
-                    ImageIO.write(simg.getBufferedImage(), "PNG", outPng);
+
+                SWF targetSwf = swf;
+                FileInputStream extraFis = null;
+                try {
+                    if (!hideSet.isEmpty()) {
+                        extraFis = new FileInputStream(swfPath);
+                        targetSwf = new SWF(extraFis, false);
+                    }
+                    CharacterTag ct = targetSwf.getCharacter(cid);
+                    if (ct instanceof ImageTag) {
+                        SerializableImage si = ((ImageTag) ct).getImageCached();
+                        if (si != null) ImageIO.write(si.getBufferedImage(), "PNG", outPng);
+                        continue;
+                    }
+                    if (!(ct instanceof DefineSpriteTag)) continue;
+                    DefineSpriteTag sp = (DefineSpriteTag) ct;
+                    if (!hideSet.isEmpty()) {
+                        stripNamedTagsRecursive(targetSwf, sp, hideSet, new HashSet<>());
+                    }
+                    Timeline tl = sp.getTimeline();
+                    int fi = resolveFrameExpr(tl, job[2]);
+                    RECT r = trim ? computeSpriteRenderRect(targetSwf, sp, null, false) : targetSwf.displayRect;
+                    SerializableImage simg = SWF.frameToImageGet(
+                            tl, fi, fi, null, 0, r,
+                            new Matrix(), new ColorTransform(), null, 1.0, false, 1
+                    );
+                    if (simg == null) continue;
+                    if (trim) {
+                        int[] dummy = new int[4];
+                        saveTrimmedFromImage(simg, r, outPng, dummy);
+                    } else {
+                        ImageIO.write(simg.getBufferedImage(), "PNG", outPng);
+                    }
+                } finally {
+                    if (extraFis != null) extraFis.close();
                 }
             }
         }

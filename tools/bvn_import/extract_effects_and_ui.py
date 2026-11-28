@@ -442,8 +442,7 @@ def extract_ui_assets(
         extracted_files.append(rel_out)
 
     title_swf = _find_bin_swf(ui_bin_dir, "2215_title_swf")
-    add_job(title_swf, f"SYM:stg_title:menu+5:{out_ui / 'title_bg.png'}:STAGE", "title_bg.png")
-    add_job(title_swf, f"SYM:title_fla.logomc_3:1:{out_ui / 'title_logo.png'}:TRIM", "title_logo.png")
+    add_job(title_swf, f"SYM:stg_title:menu+5:{out_ui / 'title_bg.png'}:STAGE:logo_mc", "title_bg.png")
 
     select_swf = _find_bin_swf(ui_bin_dir, "2210_select_swf")
     add_job(select_swf, f"SYM:stg_select:1:{out_ui / 'select_bg.png'}:STAGE", "select_bg.png")
@@ -464,9 +463,27 @@ def extract_ui_assets(
     add_job(common_swf, f"SYM:select_arrow_mc:1:{out_ui / 'select_arrow.png'}:TRIM", "select_arrow.png")
 
     fight_swf = _find_bin_swf(ui_bin_dir, "226_fight_swf")
-    add_job(fight_swf, f"SYM:hpbar_mc:fadin_fin:{out_ui / 'fight_hpbar.png'}:TRIM", "fight_hpbar.png")
-    add_job(fight_swf, f"SYM:qbar_mc:fadin_fin:{out_ui / 'fight_qbar.png'}:TRIM", "fight_qbar.png")
-    add_job(fight_swf, f"SYM:energy_bar:1:{out_ui / 'fight_energybar.png'}:TRIM", "fight_energybar.png")
+    add_job(fight_swf, f"SYM:hpbar_mc:fadin_fin:{out_ui / 'fight_hpbar.png'}:TRIM:bar,redbar,wuxian,scoremc,energy1,energy2,win_p1,win_p2", "fight_hpbar.png")
+    add_job(fight_swf, f"CID:131:1:{out_ui / 'fight_timer_inf.png'}:TRIM", "fight_timer_inf.png")
+    add_job(fight_swf, f"CID:109:1:{out_ui / 'fight_hp_fill.png'}:TRIM", "fight_hp_fill.png")
+    add_job(fight_swf, f"CID:106:1:{out_ui / 'fight_hp_red.png'}:TRIM", "fight_hp_red.png")
+    add_job(fight_swf, f"SYM:energybar_barmc:1:{out_ui / 'fight_energy_bg.png'}:TRIM:bar", "fight_energy_bg.png")
+    add_job(fight_swf, f"SYM:fight_fla.energybar_bar_8:1:{out_ui / 'fight_energy_fill.png'}:TRIM", "fight_energy_fill.png")
+    add_job(fight_swf, f"SYM:fight_fla.energybar_bar_8:2:{out_ui / 'fight_energy_fill_overload.png'}:TRIM", "fight_energy_fill_overload.png")
+    add_job(fight_swf, f"SYM:fight_fla.energybar_txt_mc_3:1:{out_ui / 'fight_energy_label_bleach.png'}:TRIM", "fight_energy_label_bleach.png")
+    add_job(fight_swf, f"SYM:fight_fla.energybar_txt_mc_3:2:{out_ui / 'fight_energy_label_naruto.png'}:TRIM", "fight_energy_label_naruto.png")
+    add_job(fight_swf, f"SYM:qbar_barmc:1:{out_ui / 'fight_qbar_barframe.png'}:TRIM:bar,txtmc", "fight_qbar_barframe.png")
+    add_job(fight_swf, f"SYM:qbar_fzqi_mc:1:{out_ui / 'fight_qbar_fzframe.png'}:TRIM:barmc", "fight_qbar_fzframe.png")
+    add_job(fight_swf, f"SYM:qbar_facemc:1:{out_ui / 'fight_qbar_faceframe.png'}:TRIM", "fight_qbar_faceframe.png")
+    add_job(fight_swf, f"CID:62:1:{out_ui / 'fight_qbar_fzring.png'}:TRIM", "fight_qbar_fzring.png")
+    add_job(fight_swf, f"CID:77:1:{out_ui / 'fight_qbar_ready.png'}:TRIM", "fight_qbar_ready.png")
+    add_job(fight_swf, f"CID:35:1:{out_ui / 'fight_qi_fill_1.png'}:TRIM", "fight_qi_fill_1.png")
+    add_job(fight_swf, f"CID:38:1:{out_ui / 'fight_qi_fill_2.png'}:TRIM", "fight_qi_fill_2.png")
+    add_job(fight_swf, f"CID:41:1:{out_ui / 'fight_qi_fill_3.png'}:TRIM", "fight_qi_fill_3.png")
+    add_job(fight_swf, f"CID:44:1:{out_ui / 'fight_qi_fill_4.png'}:TRIM", "fight_qi_fill_4.png")
+    for q in range(4):
+        add_job(fight_swf, f"SYM:fight_fla.qbar_txtmc_34:{q + 1}:{out_ui / f'fight_qi_num_{q}.png'}:TRIM", f"fight_qi_num_{q}.png")
+    add_job(fight_swf, f"CID:28:1:{out_ui / 'fight_hits_label.png'}:TRIM", "fight_hits_label.png")
     add_job(fight_swf, f"SYM:fight_fla.winmc_bleach_22:in_bleach+10:{out_ui / 'fight_win_orb.png'}:TRIM", "fight_win_orb.png")
     add_job(fight_swf, f"SYM:bsface_mc:1:{out_ui / 'fight_bsface_frame.png'}:TRIM", "fight_bsface_frame.png")
     add_job(fight_swf, f"SYM:fight_fla.game_start_mc_44:start+18:{out_ui / 'fight_banner_ready.png'}:TRIM", "fight_banner_ready.png")
@@ -505,6 +522,7 @@ def main() -> None:
     parser.add_argument("--effect-swf", type=Path, default=DEFAULT_EFFECT_SWF)
     parser.add_argument("--ui-bin-dir", type=Path, default=DEFAULT_UI_BIN_DIR)
     parser.add_argument("--ui-sounds-dir", type=Path, default=DEFAULT_UI_SOUNDS_DIR)
+    parser.add_argument("--ui-only", action="store_true", help="Only re-extract official UI assets.")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[2]
@@ -513,8 +531,9 @@ def main() -> None:
     cache_root = root / "tools/.cache/extract_fx_ui"
     cp = swf_extract.ensure_java_compiled(tools_bvn)
 
-    fx_res = extract_effects(args.effect_swf, unity_res, cache_root, cp)
-    print(f"[effects] clips={fx_res['clips']} atlases={fx_res['atlases']} sounds={fx_res['sounds']}")
+    if not args.ui_only:
+        fx_res = extract_effects(args.effect_swf, unity_res, cache_root, cp)
+        print(f"[effects] clips={fx_res['clips']} atlases={fx_res['atlases']} sounds={fx_res['sounds']}")
     ui_res = extract_ui_assets(root, unity_res, cache_root, cp, args.ui_bin_dir, args.ui_sounds_dir)
     print(f"[ui] assets={ui_res['uiAssets']}")
 

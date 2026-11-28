@@ -248,23 +248,44 @@ namespace Bvn.UnityLayer
             if (_stageRoot == null || engine == null) return;
             _frameParity++;
 
-            // Update camera orthographic size and position
+            // Sync camera aspect into Core camera so 16:9+ viewports never show stage borders
             var camCtrl = engine.Camera;
-            float zoom = Mathf.Max(0.4f, camCtrl.Zoom);
+            if (_cam != null && _cam.aspect > 0.2f && Mathf.Abs(camCtrl.ViewportAspect - _cam.aspect) > 0.005f)
+            {
+                camCtrl.ViewportAspect = _cam.aspect;
+                camCtrl.Update(true);
+            }
+
+            // Update camera orthographic size and position
+            float zoom = Mathf.Max(camCtrl.GetEffectiveMinZoom(), camCtrl.Zoom);
             _cam.orthographic = true;
             _cam.orthographicSize = 300f / zoom;
+            _cam.backgroundColor = Color.black;
             float camX = camCtrl.CenterX + camCtrl.ShakeOffsetX;
             float camY = -(camCtrl.CenterY + camCtrl.ShakeOffsetY);
             _cam.transform.position = new Vector3(camX, camY, -10f);
 
-            // Background parallax anchored cleanly behind arena camera
-            if (_bgSr != null && _bgMeta != null)
+            float camHalfH = _cam.orthographicSize;
+            float camHalfW = camHalfH * Mathf.Max(1f, _cam.aspect);
+
+            // Background overscan + subtle parallax so sky/background always fills 100% of viewport edge-to-edge
+            if (_bgSr != null && _bgSr.sprite != null)
             {
-                float bgW = Mathf.Max(800f, _bgMeta.W);
-                float halfViewW = 400f / zoom;
-                _bgSr.transform.position = new Vector3(camX - halfViewW, -(camCtrl.CenterY - 300f / zoom), 0f);
-                float sx = (halfViewW * 2f) / bgW;
-                _bgSr.transform.localScale = new Vector3(sx, 1f / zoom, 1f);
+                float bgW = _bgMeta != null && _bgMeta.W > 0 ? _bgMeta.W : _bgSr.sprite.rect.width;
+                float bgH = _bgMeta != null && _bgMeta.H > 0 ? _bgMeta.H : _bgSr.sprite.rect.height;
+                const float overscan = 1.08f;
+                float targetW = camHalfW * 2f * overscan;
+                float targetH = camHalfH * 2f * overscan;
+                float maxParallaxX = (targetW - camHalfW * 2f) * 0.45f;
+                float stageMidX = (camCtrl.StageLeft + camCtrl.StageRight) * 0.5f;
+                float parallaxX = Mathf.Clamp((camX - stageMidX) * 0.12f, -maxParallaxX, maxParallaxX);
+                _bgSr.transform.position = new Vector3(camX - targetW * 0.5f + parallaxX, camY + targetH * 0.5f, 0f);
+                _bgSr.transform.localScale = new Vector3(targetW / Mathf.Max(1f, bgW), targetH / Mathf.Max(1f, bgH), 1f);
+            }
+            if (_frontSr != null && _frontMeta != null)
+            {
+                float stageMidX = (camCtrl.StageLeft + camCtrl.StageRight) * 0.5f;
+                _frontSr.transform.position = new Vector3(_frontMeta.X - (camX - stageMidX) * 0.06f, -_frontMeta.Y, 0f);
             }
 
             // Fighters
@@ -318,7 +339,7 @@ namespace Bvn.UnityLayer
             CleanupStale(_assistSrs, activeAstIds);
 
             // Visual event consumption
-            ConsumeVisualEvents(engine, camX, camY, zoom);
+            ConsumeVisualEvents(engine, camX, camY, zoom, camHalfW, camHalfH);
             UpdateShadowsAndVfx(engine);
             UpdateHitboxOverlay(engine);
         }
@@ -343,8 +364,9 @@ namespace Bvn.UnityLayer
             }
         }
 
-        private void ConsumeVisualEvents(MatchEngine engine, float camX, float camY, float zoom)
+        private void ConsumeVisualEvents(MatchEngine engine, float camX, float camY, float zoom, float camHalfW, float camHalfH)
         {
+            Vector3 overlayScale = new Vector3(camHalfW * 2.2f, camHalfH * 2.2f, 1f);
             for (int i = 0; i < engine.VisualEvents.Count; i++)
             {
                 var ev = engine.VisualEvents[i];
@@ -418,7 +440,7 @@ namespace Bvn.UnityLayer
                         _blackBackPaused = true;
                         _darkBackdropSr.color = new Color(0f, 0f, 0f, 0.70f);
                         _darkBackdropSr.transform.position = new Vector3(camX, camY, 0f);
-                        _darkBackdropSr.transform.localScale = new Vector3(1200f / zoom, 800f / zoom, 1f);
+                        _darkBackdropSr.transform.localScale = overlayScale;
                         break;
                     case VisualEventKind.BlackBackResume:
                         _blackBackPaused = false;
@@ -439,7 +461,7 @@ namespace Bvn.UnityLayer
                         _cutInTimer = 45;
                         _darkBackdropSr.color = new Color(0f, 0f, 0f, 0.65f);
                         _darkBackdropSr.transform.position = new Vector3(camX, camY, 0f);
-                        _darkBackdropSr.transform.localScale = new Vector3(1200f / zoom, 800f / zoom, 1f);
+                        _darkBackdropSr.transform.localScale = overlayScale;
                         if (_cutInFrameSr != null)
                         {
                             var effCat = _loader.LoadEffects();
@@ -476,7 +498,7 @@ namespace Bvn.UnityLayer
             if (_blackBackPaused || _cutInTimer > 0)
             {
                 _darkBackdropSr.transform.position = new Vector3(camX, camY, 0f);
-                _darkBackdropSr.transform.localScale = new Vector3(1200f / zoom, 800f / zoom, 1f);
+                _darkBackdropSr.transform.localScale = overlayScale;
             }
 
             if (_cutInTimer > 0)
@@ -498,7 +520,7 @@ namespace Bvn.UnityLayer
             {
                 _shineTimer--;
                 _shineSr.transform.position = new Vector3(camX, camY, 0f);
-                _shineSr.transform.localScale = new Vector3(1200f / zoom, 800f / zoom, 1f);
+                _shineSr.transform.localScale = overlayScale;
                 _shineSr.color = new Color(_shineColor.r, _shineColor.g, _shineColor.b, _shineColor.a * (_shineTimer / 8f));
             }
             else if (_shineSr != null)

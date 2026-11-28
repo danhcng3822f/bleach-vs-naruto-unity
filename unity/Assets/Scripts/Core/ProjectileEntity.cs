@@ -43,6 +43,11 @@ namespace Bvn.Core
         private string _hitEndLabel;
         private string _hitTargetAction;
         private string _hitTargetChecker;
+        private bool _followTargetX;
+        private bool _followTargetY;
+        private float _followOffsetX;
+        private float _followOffsetY;
+        private int _lifeTicks;
         private readonly HashSet<int> _hitEntities = new HashSet<int>();
         private readonly HashSet<int> _justHitEntities = new HashSet<int>();
         private readonly TimelineAstVm _vm = new TimelineAstVm();
@@ -62,6 +67,7 @@ namespace Bvn.Core
             Timeline = timeline;
             HitTemplate = hitTemplate ?? new HitVo { Id = name, Power = 40, HitType = HitType.Magic, HitX = 6, HurtTime = 400 };
             IsBullet = isBullet;
+            IsLooping = isBullet;
             HitTemplate.OwnerEntityId = owner != null ? owner.EntityId : entityId;
             HitTemplate.OwnerTag = name;
         }
@@ -69,12 +75,40 @@ namespace Bvn.Core
         public void ConfigureParams(Dictionary<string, object> p)
         {
             if (p == null) return;
+            var opp = Owner != null ? _engine.GetOpponent(Owner) : null;
             if (p.TryGetValue("x", out var xv))
             {
                 if (xv is Dictionary<string, object> xd)
                 {
-                    float speedX = JsonMini.GetFloat(xd, "start", 10f);
-                    VecX = speedX * Direct;
+                    if (!IsBullet || xd.ContainsKey("moveToTarget") || xd.ContainsKey("followTarget") || xd.ContainsKey("offset"))
+                    {
+                        float offX = JsonMini.GetFloat(xd, "offset", 0f);
+                        _followOffsetX = offX;
+                        _followTargetX = JsonMini.ToBool(xd.TryGetValue("followTarget", out var ftv) ? ftv : null);
+                        bool mvTarget = JsonMini.ToBool(xd.TryGetValue("moveToTarget", out var mtv) ? mtv : null);
+                        if (mvTarget && opp != null)
+                        {
+                            float tx = opp.X + offX * Direct;
+                            if (xd.TryGetValue("range", out var rxObj) && rxObj is List<object> rx && rx.Count >= 2 && Owner != null)
+                            {
+                                float minOff = JsonMini.ToFloat(rx[0]);
+                                float maxOff = JsonMini.ToFloat(rx[1]);
+                                float dist = Direct > 0 ? (tx - Owner.X) : (Owner.X - tx);
+                                dist = BvnConfig.ClampF(dist, minOff, maxOff);
+                                tx = Owner.X + dist * Direct;
+                            }
+                            X = tx;
+                        }
+                        else if (xd.ContainsKey("offset") && Owner != null)
+                        {
+                            X = Owner.X + offX * Direct;
+                        }
+                    }
+                    else
+                    {
+                        float speedX = JsonMini.GetFloat(xd, "start", 10f);
+                        VecX = speedX * Direct;
+                    }
                 }
                 else
                 {
@@ -88,14 +122,50 @@ namespace Bvn.Core
             if (p.TryGetValue("y", out var yv))
             {
                 if (yv is Dictionary<string, object> yd)
-                    VecY = JsonMini.GetFloat(yd, "start", 0f);
+                {
+                    if (!IsBullet || yd.ContainsKey("moveToTarget") || yd.ContainsKey("followTarget") || yd.ContainsKey("offset"))
+                    {
+                        float offY = JsonMini.GetFloat(yd, "offset", 0f);
+                        _followOffsetY = offY;
+                        _followTargetY = JsonMini.ToBool(yd.TryGetValue("followTarget", out var fyv) ? fyv : null);
+                        bool mvTargetY = JsonMini.ToBool(yd.TryGetValue("moveToTarget", out var myv) ? myv : null);
+                        if (mvTargetY && opp != null)
+                        {
+                            float ty = opp.Y + offY;
+                            if (yd.TryGetValue("range", out var ryObj) && ryObj is List<object> ry && ry.Count >= 2 && Owner != null)
+                            {
+                                float distY = BvnConfig.ClampF(ty - Owner.Y, JsonMini.ToFloat(ry[0]), JsonMini.ToFloat(ry[1]));
+                                ty = Owner.Y + distY;
+                            }
+                            Y = ty;
+                        }
+                        else if (yd.ContainsKey("offset") && Owner != null)
+                        {
+                            Y = Owner.Y + offY;
+                        }
+                    }
+                    else
+                    {
+                        VecY = JsonMini.GetFloat(yd, "start", 0f);
+                    }
+                }
                 else
+                {
                     VecY = JsonMini.ToFloat(yv);
+                }
             }
             if (p.TryGetValue("applyG", out var ag)) ApplyGravity = JsonMini.ToBool(ag);
             if (p.TryGetValue("hold", out var hd)) HoldUntilOut = JsonMini.ToBool(hd, true);
             if (p.TryGetValue("hp", out var hpv)) Hp = JsonMini.ToInt(hpv, 100);
-            if (p.TryGetValue("loop", out var lv)) _loopStartLabel = Convert.ToString(lv);
+            if (p.TryGetValue("loop", out var lv))
+            {
+                string ls = Convert.ToString(lv);
+                if (!string.IsNullOrEmpty(ls))
+                {
+                    _loopStartLabel = ls;
+                    IsLooping = true;
+                }
+            }
             if (p.TryGetValue("hit", out var hv)) _hitLabel = Convert.ToString(hv);
             if (p.TryGetValue("end", out var ev)) _hitEndLabel = Convert.ToString(ev);
         }
@@ -110,6 +180,24 @@ namespace Bvn.Core
         public void RenderPhysics()
         {
             if (!Alive) return;
+            _lifeTicks++;
+            int maxTicks = IsBullet ? 600 : 480;
+            if (_lifeTicks > maxTicks)
+            {
+                Alive = false;
+                return;
+            }
+
+            if ((_followTargetX || _followTargetY) && Owner != null)
+            {
+                var opp = _engine.GetOpponent(Owner);
+                if (opp != null)
+                {
+                    if (_followTargetX) X = opp.X + _followOffsetX * Direct;
+                    if (_followTargetY) Y = opp.Y + _followOffsetY;
+                }
+            }
+
             X += VecX;
             Y += VecY;
 
@@ -154,6 +242,7 @@ namespace Bvn.Core
                     string lbl = _hitEndLabel;
                     _hitEndLabel = null;
                     VecX = 0; VecY = 0;
+                    IsLooping = false;
                     GotoAndPlay(lbl);
                 }
                 else if (Y >= _engine.StageBottom || _engine.IsOutOfBounds(X, Y))
@@ -169,6 +258,21 @@ namespace Bvn.Core
 
             ExecuteFrameScript(CurrentFrame);
             if (!Alive || !Playing) return;
+
+            var fd = GetCurrentFrameData();
+            if (fd != null)
+            {
+                if (fd.Labels.Contains("remove"))
+                {
+                    Alive = false;
+                    return;
+                }
+                if (fd.Labels.Contains("hit_over"))
+                {
+                    Hitting = false;
+                    IsLooping = false;
+                }
+            }
 
             if (CurrentFrame < Timeline.FrameCount)
             {
@@ -222,6 +326,7 @@ namespace Bvn.Core
         public void OnClashDepleted()
         {
             Hitting = false;
+            IsLooping = false;
             if (!string.IsNullOrEmpty(_hitLabel))
             {
                 string lbl = _hitLabel;
@@ -242,6 +347,7 @@ namespace Bvn.Core
             if (IsBullet && !HoldUntilOut)
             {
                 Hitting = false;
+                IsLooping = false;
                 if (!string.IsNullOrEmpty(_hitLabel))
                 {
                     string lbl = _hitLabel;
@@ -259,7 +365,13 @@ namespace Bvn.Core
         public bool HasAlreadyHit(int targetId) => HoldUntilOut ? false : _hitEntities.Contains(targetId);
 
         // ITimelineHost implementation
-        public void Stop() { Playing = false; IsLooping = false; }
+        public void Stop()
+        {
+            Playing = false;
+            IsLooping = false;
+            if (!IsBullet && Timeline != null && CurrentFrame >= Timeline.FrameCount)
+                Alive = false;
+        }
         public void Play() { Playing = true; }
 
         public void GotoAndPlay(string frameOrLabel)
@@ -312,6 +424,20 @@ namespace Bvn.Core
                     _hitTargetChecker = args.Count > 0 ? Convert.ToString(args[0]) : null;
                     _hitTargetAction = args.Count > 1 ? Convert.ToString(args[1]) : null;
                     return null;
+                case "stopFollowTarget":
+                    _followTargetX = false;
+                    _followTargetY = false;
+                    return null;
+                case "moveToTarget":
+                {
+                    var opp = Owner != null ? _engine.GetOpponent(Owner) : null;
+                    if (opp != null)
+                    {
+                        if (args.Count > 0 && args[0] != null) X = opp.X + JsonMini.ToFloat(args[0]) * Direct;
+                        if (args.Count > 1 && args[1] != null) Y = opp.Y + JsonMini.ToFloat(args[1]);
+                    }
+                    return null;
+                }
                 case "justHit": return _justHitEntities.Count > 0;
                 case "getTargetState": return Owner != null ? (int)(_engine.GetOpponent(Owner)?.ActionState ?? FighterActionState.Normal) : 0;
                 case "getTargetSP":

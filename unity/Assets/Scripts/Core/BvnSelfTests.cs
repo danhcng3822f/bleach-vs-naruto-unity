@@ -18,6 +18,7 @@ namespace Bvn.Core
             TestSimultaneousHitAndProjectileClash(failures);
             TestMissionAndMusouParsing(failures);
             TestAiHurtBreakInput(failures);
+            TestCameraAspectAndEntityLifecycles(failures);
             return failures;
         }
 
@@ -371,6 +372,95 @@ namespace Bvn.Core
                 if (snap.Dash) sawDashForHurtBreak = true;
             }
             Assert(sawSpecial && !sawDashForHurtBreak, "AI hurt-break should press Special (O) rather than Dash", failures);
+        }
+
+        private static void TestCameraAspectAndEntityLifecycles(List<string> failures)
+        {
+            // 1. 16:9 viewport framing on a 1000x600 map must zoom in >= 1.066x and never expose bounds
+            var map = new MapBundleData
+            {
+                Id = "muyecun",
+                Left = -41.525f,
+                Right = 958.475f,
+                Bottom = 600f,
+                PlayerBottom = 538.45f,
+                P1X = 374f,
+                P1Y = 538.45f,
+                P2X = 637f,
+                P2Y = 538.45f,
+                Layers =
+                {
+                    ["map"] = new MapLayerPlacement { Name = "map", X = 0, Y = 379, W = 1000, H = 222 },
+                    ["bg"] = new MapLayerPlacement { Name = "bg", X = 0, Y = 0, W = 800, H = 600 }
+                }
+            };
+            var b = MakeTestBundle(0);
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.SingleVsPeople,
+                Map = map,
+                P1Team = { (b, "v1", null) },
+                P2Team = { (b, "v1", null) }
+            });
+            engine.Camera.ViewportAspect = 16f / 9f;
+            engine.Camera.SetStageBounds(map);
+            engine.Camera.FocusTwo(engine.P1, engine.P2);
+            engine.Camera.Update(true);
+
+            float halfH = 300f / engine.Camera.Zoom;
+            float halfW = halfH * engine.Camera.ViewportAspect;
+            Assert(engine.Camera.GetEffectiveMinZoom() > 1.06f,
+                $"16:9 MinZoom on 1000px stage should exceed 1.06 (got {engine.Camera.GetEffectiveMinZoom()})", failures);
+            Assert(engine.Camera.CenterX - halfW >= -0.5f && engine.Camera.CenterX + halfW <= 1000.5f,
+                $"Camera X frustum exceeded map bounds: [{engine.Camera.CenterX - halfW}, {engine.Camera.CenterX + halfW}]", failures);
+            Assert(engine.Camera.CenterY - halfH >= -0.5f && engine.Camera.CenterY + halfH <= 600.5f,
+                $"Camera Y frustum exceeded map bounds: [{engine.Camera.CenterY - halfH}, {engine.Camera.CenterY + halfH}]", failures);
+
+            // 2. Non-bullet attacker summons (e.g. Kakashi ninja dog) must auto-remove after playing once
+            var atkTl = new SpriteTimelineData
+            {
+                SpriteId = 353,
+                FrameCount = 5,
+                Frames =
+                {
+                    new TimelineFrameData { FrameNumber = 1 },
+                    new TimelineFrameData { FrameNumber = 2 },
+                    new TimelineFrameData { FrameNumber = 3 },
+                    new TimelineFrameData { FrameNumber = 4 },
+                    new TimelineFrameData { FrameNumber = 5 }
+                }
+            };
+            var atk = new ProjectileEntity(engine, 9100, "dog", engine.P1, 1, atkTl, null, isBullet: false);
+            Assert(!atk.IsLooping, "Non-bullet attacker should not loop by default", failures);
+            for (int i = 0; i < 6; i++) atk.RenderAnimate();
+            Assert(!atk.Alive, "Non-bullet attacker should despawn cleanly after finishing its timeline", failures);
+
+            // 3. Assister starting with stop() on frame 1 must start on frame 2 and despawn cleanly at end
+            var assistBundle = new AssistBundleData
+            {
+                Pack = "yoruichi",
+                Id = "yoruichi",
+                Main = new SpriteTimelineData
+                {
+                    SpriteId = 1,
+                    FrameCount = 4,
+                    Frames =
+                    {
+                        new TimelineFrameData { FrameNumber = 1 },
+                        new TimelineFrameData { FrameNumber = 2 },
+                        new TimelineFrameData { FrameNumber = 3 },
+                        new TimelineFrameData { FrameNumber = 4 }
+                    },
+                    FrameScripts =
+                    {
+                        [1] = JsonMini.ParseList("[{\"type\":\"call\",\"callee\":{\"type\":\"ident\",\"name\":\"stop\"},\"args\":[]}]")
+                    }
+                }
+            };
+            var ast = new AssisterEntity(engine, 9200, engine.P1, assistBundle);
+            Assert(ast.CurrentFrame == 2, $"Assister should start at frame 2 matching goFight() (got {ast.CurrentFrame})", failures);
+            for (int i = 0; i < 4; i++) ast.RenderAnimate();
+            Assert(!ast.Alive, "Assister should finish and despawn at end of timeline", failures);
         }
     }
 }
