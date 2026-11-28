@@ -482,7 +482,7 @@ namespace Bvn.Core
             }
 
             // Stun & defense timers run on 30Hz/animate step matching FighterMcCtrl.renderAnimate
-            if (Action.IsHurting)
+            if (Action.IsHurting && !Action.IsHurtFlying && ActionState != FighterActionState.HurtDownTan)
             {
                 if (_hurtHoldFrame > 0) _hurtHoldFrame--;
                 else if (ActionState == FighterActionState.HurtDown)

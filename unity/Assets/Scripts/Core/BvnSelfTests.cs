@@ -147,11 +147,13 @@ namespace Bvn.Core
             var target = MakeTestBundle(1);
             var engine = new MatchEngine(new MatchSetup
             {
-                Mode = GameMode.Training,
+                Mode = GameMode.SingleVsPeople,
                 Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 340, P2Y = 540 },
                 P1Team = { (bleach, "v1", null) },
                 P2Team = { (target, "v1", null) }
             });
+            engine.SkipIntro();
+            engine.StepSimulation(default, default);
             engine.P1.Qi = 150f;
             engine.P1.Energy = 80f;
             engine.P1.BeHit(new HitVo { OwnerEntityId = engine.P2.EntityId, Power = 20, HitX = 2, HurtTime = 400 }, new FloatRect(300, 500, 10, 10));
@@ -181,11 +183,13 @@ namespace Bvn.Core
             // Naruto Replace Skill ("替身")
             var nEngine = new MatchEngine(new MatchSetup
             {
-                Mode = GameMode.Training,
+                Mode = GameMode.SingleVsPeople,
                 Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 200, P1Y = 540, P2X = 500, P2Y = 540 },
                 P1Team = { (MakeTestBundle(1), "v1", null) },
                 P2Team = { (MakeTestBundle(0), "v1", null) }
             });
+            nEngine.SkipIntro();
+            nEngine.StepSimulation(default, default);
             nEngine.P1.Qi = 150f;
             nEngine.P1.Energy = 80f;
             nEngine.P1.BeHit(new HitVo { OwnerEntityId = nEngine.P2.EntityId, Power = 20, HitX = 2, HurtTime = 400 }, new FloatRect(200, 500, 10, 10));
@@ -201,11 +205,13 @@ namespace Bvn.Core
             var b = MakeTestBundle(0);
             var engine = new MatchEngine(new MatchSetup
             {
-                Mode = GameMode.Training,
+                Mode = GameMode.SingleVsPeople,
                 Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 500, P2Y = 540 },
                 P1Team = { (b, "v1", null) },
                 P2Team = { (b, "v1", null) }
             });
+            engine.SkipIntro();
+            engine.StepSimulation(default, default);
 
             engine.P1.Qi = 100f;
             engine.P1.Energy = 100f;
@@ -228,11 +234,13 @@ namespace Bvn.Core
             var b = MakeTestBundle(0);
             var engine = new MatchEngine(new MatchSetup
             {
-                Mode = GameMode.Training,
+                Mode = GameMode.SingleVsPeople,
                 Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 100, P1Y = 540, P2X = 500, P2Y = 540 },
                 P1Team = { (b, "v1", null) },
                 P2Team = { (b, "v1", null) }
             });
+            engine.SkipIntro();
+            engine.StepSimulation(default, default);
             engine.P2.BeHit(new HitVo
             {
                 OwnerEntityId = engine.P1.EntityId,
