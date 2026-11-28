@@ -43,15 +43,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJson(inputs.platform == 'StandaloneLinux64' && '[{"targetPlatform":"StandaloneLinux64","artifactName":"BleachVsNaruto-linux-x64","artifactFile":"BleachVsNaruto-linux-x64.tar.gz"}]' || inputs.platform == 'StandaloneWindows64' && '[{"targetPlatform":"StandaloneWindows64","artifactName":"BleachVsNaruto-windows-x64","artifactFile":"BleachVsNaruto-windows-x64.zip"}]' || inputs.platform == 'Android' && '[{"targetPlatform":"Android","artifactName":"BleachVsNaruto-android","artifactFile":"BleachVsNaruto-android.apk"}]' || '[{"targetPlatform":"StandaloneLinux64","artifactName":"BleachVsNaruto-linux-x64","artifactFile":"BleachVsNaruto-linux-x64.tar.gz"},{"targetPlatform":"StandaloneWindows64","artifactName":"BleachVsNaruto-windows-x64","artifactFile":"BleachVsNaruto-windows-x64.zip"},{"targetPlatform":"Android","artifactName":"BleachVsNaruto-android","artifactFile":"BleachVsNaruto-android.apk"}]') }}
+        include:
+          - targetPlatform: StandaloneLinux64
+            artifactName: BleachVsNaruto-linux-x64
+            artifactFile: BleachVsNaruto-linux-x64.tar.gz
+          - targetPlatform: StandaloneWindows64
+            artifactName: BleachVsNaruto-windows-x64
+            artifactFile: BleachVsNaruto-windows-x64.zip
+          - targetPlatform: Android
+            artifactName: BleachVsNaruto-android
+            artifactFile: BleachVsNaruto-android.apk
     steps:
+      - name: Compute build metadata & platform filter
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PLATFORM: ${{ github.event.inputs.platform }}
+          TARGET_PLATFORM: ${{ matrix.targetPlatform }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_PLATFORM" ] && [ "$INPUT_PLATFORM" != "all" ] && [ "$INPUT_PLATFORM" != "$TARGET_PLATFORM" ]; then
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version_name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
+        if: steps.meta.outputs.should_build == 'true'
         uses: actions/checkout@v4
         with:
           persist-credentials: false
           lfs: true
 
       - name: Check Unity license secrets
+        if: steps.meta.outputs.should_build == 'true'
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -62,6 +88,7 @@ jobs:
           fi
 
       - name: Cache Unity Library
+        if: steps.meta.outputs.should_build == 'true'
         uses: actions/cache@v4
         with:
           path: unity/Library
@@ -70,7 +97,8 @@ jobs:
             Library-${{ matrix.targetPlatform }}-
             Library-
 
-      - name: Build Unity Project (${{ matrix.targetPlatform }})
+      - name: Build Unity Project
+        if: steps.meta.outputs.should_build == 'true'
         uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -83,12 +111,13 @@ jobs:
           buildName: BleachVsNaruto
           buildsPath: build
           versioning: Custom
-          version: 1.0.${{ github.run_number }}
-          androidVersionCode: ${{ 100 + github.run_number }}
+          version: ${{ steps.meta.outputs.version_name }}
+          androidVersionCode: ${{ steps.meta.outputs.version_code }}
           androidExportType: androidPackage
           androidSymbolType: none
 
       - name: Package build output
+        if: steps.meta.outputs.should_build == 'true'
         run: |
           case "${{ matrix.targetPlatform }}" in
             StandaloneLinux64)
@@ -106,6 +135,7 @@ jobs:
           esac
 
       - name: Upload Build Artifact
+        if: steps.meta.outputs.should_build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifactName }}
