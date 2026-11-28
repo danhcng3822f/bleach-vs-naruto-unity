@@ -1,0 +1,3421 @@
+{
+  "fighters": [
+    {
+      "pack": "aizen",
+      "file": "aizen.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "aizen",
+          "pack": "aizen",
+          "name": "蓝染·惣右介",
+          "says": [
+            "这个世界在最初并没有真实,也没有谎言,只有俨然存在的事实,|可是,存在于这个世界的所有事物,|只会将对自己有利的事实误认为真实而活。",
+            "与实力并不相称的生命力也是一种浪费啊！",
+            "不能批判死者……",
+            "像你这样的水准,我不准你再次对我刀刃相向！",
+            "我们之所以觉得岩壁上的花很美，|那是因为我们就站在岩壁上的缘故，|不必害怕，因为我们像花那样，脚步并没有向外踩出去。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "aizen_captain.png",
+            "face_big": "aizen_captain_b.png",
+            "face_bar": "aizen_captain_m.png",
+            "face_win": "aizen_captain_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 100
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "aizen_gz",
+          "pack": "aizen",
+          "name": "蓝染·惣右介 叛变",
+          "says": [
+            "这个世界在最初并没有真实,也没有谎言,只有俨然存在的事实,|可是,存在于这个世界的所有事物,|只会将对自己有利的事实误认为真实而活。",
+            "与实力并不相称的生命力也是一种浪费啊！",
+            "不能批判死者……",
+            "像你这样的水准,我不准你再次对我刀刃相向！",
+            "我们之所以觉得岩壁上的花很美，|那是因为我们就站在岩壁上的缘故，|不必害怕，因为我们像花那样，脚步并没有向外踩出去。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "aizen.png",
+            "face_big": "aizen_b.png",
+            "face_bar": "aizen_m.png",
+            "face_win": "aizen_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 100
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "bear1",
+      "file": "bear1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_bear1",
+          "pack": "bear1",
+          "name": "熊1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "bird1",
+      "file": "bird1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_bird1",
+          "pack": "bird1",
+          "name": "鸟1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "byakuya",
+      "file": "byakuya.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "byakuya",
+          "pack": "byakuya",
+          "name": "朽木·白哉",
+          "says": [
+            "真是迟钝啊。连倒下去都是这样。",
+            "喔……真没想到一介平民也能体会贵族的感受啊。",
+            "像你这种人，死在我的卍解之下，还早了一千年。",
+            ">我们不应该流泪，那对内心来说等于是身体的败北，|那只是证明了我们拥有心这件事，根本就是多余。",
+            "不能被“心”所迷惑，因为它有时是会说谎的。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "byakuya.png",
+            "face_big": "byakuya_b.png",
+            "face_bar": "byakuya_m.png",
+            "face_win": "byakuya_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "byakuya_bankai",
+          "pack": "byakuya",
+          "name": "朽木·白哉 卍解",
+          "says": [
+            "真是迟钝啊。连倒下去都是这样。",
+            "喔……真没想到一介平民也能体会贵族的感受啊。",
+            "像你这种人，死在我的卍解之下，还早了一千年。",
+            ">我们不应该流泪，那对内心来说等于是身体的败北，|那只是证明了我们拥有心这件事，根本就是多余。",
+            "不能被“心”所迷惑，因为它有时是会说谎的。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "byakuya_bankai.png",
+            "face_big": "byakuya_bankai_b.png",
+            "face_bar": "byakuya_bankai_m.png",
+            "face_win": "byakuya_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "byakuya_old",
+      "file": "byakuya_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "byakuya_bankai_old",
+          "pack": "byakuya_old",
+          "name": "[旧版] 朽木·白哉 卍解",
+          "says": [
+            "真是迟钝啊。连倒下去都是这样。",
+            "喔……真没想到一介平民也能体会贵族的感受啊。",
+            "像你这种人，死在我的卍解之下，还早了一千年。",
+            "我们不应该流泪，那对内心来说等于是身体的败北，|那只是证明了我们拥有心这件事，根本就是多余。",
+            "不能被“心”所迷惑，因为它有时是会说谎的。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "byakuya_bankai_old.png",
+            "face_big": "byakuya_bankai_old_b.png",
+            "face_bar": "byakuya_bankai_old_m.png",
+            "face_win": "byakuya_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "chad",
+      "file": "chad.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "chad",
+          "pack": "chad",
+          "name": "茶渡·泰虎",
+          "says": [
+            "如果手上没有剑，我就不能保护你。",
+            "如果我一直握着剑，我就无法抱紧你。",
+            "……"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "chad.png",
+            "face_big": "chad_b.png",
+            "face_bar": "chad_m.png",
+            "face_win": "chad_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "deidara",
+      "file": "deidara.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "deidara",
+          "pack": "deidara",
+          "name": "迪达拉",
+          "says": [
+            "艺术就是爆炸！嗯。",
+            "我的忍术全都是艺术！嗯。",
+            "艺术是美丽而短暂的，消失那一瞬间 才称为美丽，嗯。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "deidara.png",
+            "face_big": "deidara_b.png",
+            "face_bar": "deidara_m.png",
+            "face_win": "deidara_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "deidara_old",
+      "file": "deidara_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "deidara_old",
+          "pack": "deidara_old",
+          "name": "[旧版] 迪达拉",
+          "says": [
+            "艺术就是爆炸！嗯。",
+            "我的忍术全都是艺术！嗯。",
+            "艺术是美丽而短暂的，消失那一瞬间 才称为美丽，嗯。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "deidara_old.png",
+            "face_big": "deidara_old_b.png",
+            "face_bar": "deidara_old_m.png",
+            "face_win": "deidara_old_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "dog1",
+      "file": "dog1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_dog1",
+          "pack": "dog1",
+          "name": "狗1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "gaara",
+      "file": "gaara.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "gaara",
+          "pack": "gaara",
+          "name": "我爱罗",
+          "says": [
+            "就只有这样而已吗?"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "gaara.png",
+            "face_big": "gaara_b.png",
+            "face_bar": "gaara_m.png",
+            "face_win": "gaara_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "gaara_old",
+      "file": "gaara_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "gaara_old",
+          "pack": "gaara_old",
+          "name": "[旧版] 我爱罗",
+          "says": [
+            "就只有这样而已吗?"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "gaara_old.png",
+            "face_big": "gaara_old_b.png",
+            "face_bar": "gaara_old_m.png",
+            "face_win": "gaara_old_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "gin",
+      "file": "gin.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "gin",
+          "pack": "gin",
+          "name": "市丸·银",
+          "says": [
+            "我无话可说！",
+            "对不起，蓝染队长。",
+            "我们伸开双臂，拨开云层，直冲天际。|虽然到了火星和月亮，但仍触不到真相。",
+            "会拿美丽比喻成爱的人，都是不知道爱情真相的人；|会把丑陋比喻成爱的人，都是熟知爱的骄傲者。",
+            "真没办法……"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "gin.png",
+            "face_big": "gin_b.png",
+            "face_bar": "gin_m.png",
+            "face_win": "gin_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "grimmjow",
+      "file": "grimmjow.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "grimmjow",
+          "pack": "grimmjow",
+          "name": "葛力姆乔·贾卡杰克",
+          "says": [
+            "不了解爱，也不了解光……只有破坏才是存在的证明！",
+            "啊哈哈哈哈哈……这下正好，死神，终于有杀你的价值了。",
+            "我不明白，我怎么会输给你这种货色！"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "grimmjow.png",
+            "face_big": "grimmjow_b.png",
+            "face_bar": "grimmjow_m.png",
+            "face_win": "grimmjow_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "hinata",
+      "file": "hinata.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "hinata",
+          "pack": "hinata",
+          "name": "日向·雏田",
+          "says": [
+            "在喜欢的人面前，我可不能……丢脸啊……",
+            "永不放弃，这就是我的忍道。|有话就直说，这也是我的忍道。",
+            "人不是十全十美的……所以……|一个人因为遭遇失败，才会拥有从那里再站起来的强悍。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "hinata.png",
+            "face_big": "hinata_b.png",
+            "face_bar": "hinata_m.png",
+            "face_win": "hinata_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ichigo",
+      "file": "ichigo.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "ichigo",
+          "pack": "ichigo",
+          "name": "黑崎·一护",
+          "says": [
+            "光是战斗根本没有意思 只是活下去也没有意义。",
+            "我也不知道为什么，总之很爽就是了！",
+            "正因为我们看不见，那才可怕。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "ichigo.png",
+            "face_big": "ichigo_b.png",
+            "face_bar": "ichigo_m.png",
+            "face_win": "ichigo_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ichigo_bankai",
+          "pack": "ichigo",
+          "name": "黑崎·一护 卍解",
+          "says": [
+            "光是战斗根本没有意思 只是活下去也没有意义。",
+            "我也不知道为什么，总之很爽就是了！",
+            "正因为我们看不见，那才可怕。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "ichigo_bankai.png",
+            "face_big": "ichigo_bankai_b.png",
+            "face_bar": "ichigo_bankai_m.png",
+            "face_win": "ichigo_bankai_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ichigo_vizored_half",
+          "pack": "ichigo",
+          "name": "黑崎·一护 半虚",
+          "says": [
+            "一护，王与坐骑的区别是什么？|不要告诉我是两只脚和四只脚的区别！",
+            "答案只有一个，那就是本能！|被刻印在事物最原始的根本上，透彻无比的杀戮本能！",
+            "你缺少的就是这个，这种露骨的本能！|所以你才比我弱啊，一护！"
+          ],
+          "comicType": 0,
+          "startFrame": 3,
+          "faces": {
+            "face": "ichigo_vizored_half.png",
+            "face_big": "ichigo_vizored_half_b.png",
+            "face_bar": "ichigo_vizored_half_m.png",
+            "face_win": "ichigo_vizored_half_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ichigo_vizored",
+          "pack": "ichigo",
+          "name": "黑崎·一护 虚化",
+          "says": [
+            "光是战斗根本没有意思 只是活下去也没有意义。",
+            "我也不知道为什么，总之很爽就是了！",
+            "正因为我们看不见，那才可怕。"
+          ],
+          "comicType": 0,
+          "startFrame": 4,
+          "faces": {
+            "face": "ichigo_vizored.png",
+            "face_big": "ichigo_vizored_b.png",
+            "face_bar": "ichigo_vizored_m.png",
+            "face_win": "ichigo_vizored_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ichigo_zero",
+      "file": "ichigo_zero.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ichigo_zero",
+          "pack": "ichigo_zero",
+          "name": "黑崎·一护 零段",
+          "says": [
+            "光是战斗根本没有意思 只是活下去也没有意义。",
+            "我也不知道为什么，总之很爽就是了！",
+            "正因为我们看不见，那才可怕。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "ichigo_zero.png",
+            "face_big": "ichigo_zero_b.png",
+            "face_bar": "ichigo_zero_m.png",
+            "face_win": "ichigo_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ogihci",
+          "pack": "ichigo_zero",
+          "name": "黑崎·一护 内虚",
+          "says": [
+            "一护，王与坐骑的区别是什么？|不要告诉我是两只脚和四只脚的区别！",
+            "答案只有一个，那就是本能！|被刻印在事物最原始的根本上，透彻无比的杀戮本能！",
+            "你缺少的就是这个，这种露骨的本能！|所以你才比我弱啊，一护！"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "ogihci.png",
+            "face_big": "ogihci_b.png",
+            "face_bar": "ogihci_m.png",
+            "face_win": "ogihci_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ogihci_bankai",
+          "pack": "ichigo_zero",
+          "name": "黑崎·一护 内虚 卍解",
+          "says": [
+            "一护，王与坐骑的区别是什么？|不要告诉我是两只脚和四只脚的区别！",
+            "答案只有一个，那就是本能！|被刻印在事物最原始的根本上，透彻无比的杀戮本能！",
+            "你缺少的就是这个，这种露骨的本能！|所以你才比我弱啊，一护！"
+          ],
+          "comicType": 0,
+          "startFrame": 3,
+          "faces": {
+            "face": "ogihci_bankai.png",
+            "face_big": "ogihci_bankai_b.png",
+            "face_bar": "ogihci_bankai_m.png",
+            "face_win": "ogihci_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ikkaku",
+      "file": "ikkaku.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ikkaku",
+          "pack": "ikkaku",
+          "name": "斑目·一角",
+          "says": [
+            "我们每个人，打从出生的那一刻起就要迈向死亡。",
+            "无法超越死亡的人，那就必须去理解某些事。",
+            "结束总是在开始之前就已经存在了。",
+            "是啊……我们都中了……月光的毒啊……"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "ikkaku.png",
+            "face_big": "ikkaku_b.png",
+            "face_bar": "ikkaku_m.png",
+            "face_win": "ikkaku_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "itachi",
+      "file": "itachi.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "itachi",
+          "pack": "itachi",
+          "name": "宇智波·鼬",
+          "says": [
+            "优秀也是有烦恼的……",
+            "人类就是这样，自以为自己知道了什么，就否定了自己不知道的东西，只会局限在自己的知识范围内自以为是……",
+            "只要是人，都是依靠自己的知识与认知并且也被之束缚生活着的，|那就叫做现实。|但是，知识与认知是暧昧不清的东西，现实也许只是镜花水月。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "itachi.png",
+            "face_big": "itachi_b.png",
+            "face_bar": "itachi_m.png",
+            "face_win": "itachi_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "itachi_old",
+      "file": "itachi_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "itachi_old",
+          "pack": "itachi_old",
+          "name": "[旧版] 宇智波·鼬",
+          "says": [
+            "优秀也是有烦恼的……",
+            "人类就是这样，自以为自己知道了什么，就否定了自己不知道的东西，只会局限在自己的知识范围内自以为是……",
+            "只要是人，都是依靠自己的知识与认知并且也被之束缚生活着的，|那就叫做现实。|但是，知识与认知是暧昧不清的东西，现实也许只是镜花水月。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "itachi_old.png",
+            "face_big": "itachi_old_b.png",
+            "face_bar": "itachi_old_m.png",
+            "face_win": "itachi_old_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "jiraiya",
+      "file": "jiraiya.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "jiraiya",
+          "pack": "jiraiya",
+          "name": "自来也",
+          "says": [
+            "不分东南西北，整个天下都是无人能敌的三忍白发童子蛤蟆使者。",
+            "对于忍者而言怎样活着无所谓，怎样死去才是最重要的。",
+            "忍者指的是能忍耐的人"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "jiraiya.png",
+            "face_big": "jiraiya_b.png",
+            "face_bar": "jiraiya_m.png",
+            "face_win": "jiraiya_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "juggo",
+      "file": "juggo.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "juggo",
+          "pack": "juggo",
+          "name": "天秤·重吾",
+          "says": [
+            "……",
+            "哈哈哈哈哈哈",
+            "我不会再失控了。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "juggo.png",
+            "face_big": "juggo_b.png",
+            "face_bar": "juggo_m.png",
+            "face_win": "juggo_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "juggo_old",
+      "file": "juggo_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "juggo_old",
+          "pack": "juggo_old",
+          "name": "[旧版] 天秤·重吾",
+          "says": [
+            "……",
+            "哈哈哈哈哈哈",
+            "我不会再失控了。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "juggo_old.png",
+            "face_big": "juggo_old_b.png",
+            "face_bar": "juggo_old_m.png",
+            "face_win": "juggo_old_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kakashi",
+      "file": "kakashi.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "kakashi",
+          "pack": "kakashi",
+          "name": "旗木·卡卡西",
+          "says": [
+            "忍者是不能按常理来思考的！",
+            "放心吧，就算死我也会保护你们的，我绝对不让我的同伴被杀。",
+            "以现在的你是赢不了我的，你根本不明白什么是真正的强大！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "kakashi.png",
+            "face_big": "kakashi_b.png",
+            "face_bar": "kakashi_m.png",
+            "face_win": "kakashi_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "kakashi_kamui",
+          "pack": "kakashi",
+          "name": "旗木·卡卡西 神威",
+          "says": [
+            "忍者是不能按常理来思考的！",
+            "放心吧，就算死我也会保护你们的，我绝对不让我的同伴被杀。",
+            "以现在的你是赢不了我的，你根本不明白什么是真正的强大！"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "kakashi_kamui.png",
+            "face_big": "kakashi_kamui_b.png",
+            "face_bar": "kakashi_kamui_m.png",
+            "face_win": "kakashi_kamui_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "karin",
+      "file": "karin.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "karin",
+          "pack": "karin",
+          "name": "漩涡·香磷",
+          "says": [
+            "佐助，人家想和佐助两个人……",
+            "真想再看一次他那时的面庞",
+            "佐助，你在哪里？等等我……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "karin.png",
+            "face_big": "karin_b.png",
+            "face_bar": "karin_m.png",
+            "face_win": "karin_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 50
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kenpachi",
+      "file": "kenpachi.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kenpachi",
+          "pack": "kenpachi",
+          "name": "更木·剑八",
+          "says": [
+            "来吧、厮杀吧！",
+            "不畏惧死，为的是玩乐死亡。",
+            "每舍弃自尊一次，我们就越像是野兽。|每扼杀一颗心，我们就远离野兽一步。",
+            "我已经忘了很久了……没有名字的痛苦……|其他人都在叫对方的名字，而自己没有，那时什么感觉呢？"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "kenpachi.png",
+            "face_big": "kenpachi_b.png",
+            "face_bar": "kenpachi_m.png",
+            "face_win": "kenpachi_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kenshin",
+      "file": "kenshin.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kenshin",
+          "pack": "kenshin",
+          "name": "绯村·剑心",
+          "says": [
+            "剑是凶器，剑技是杀人的伎俩，|无论用多么美丽的语言去掩饰，那始终是事实",
+            "虽然只是一把剑，但已足以用来保护……在下身边的人了。",
+            "一直以来承蒙照顾，十分感谢，在下是流浪人,又要,再次上路了……",
+            "死去的人最想看到的不是亲人为他报仇，而是亲人能够幸福的活下去。",
+            "创造时代的并不是“刀”，而是使用刀的“人”。",
+            "在下依然是绯村剑心，这一点永远也不会改变！",
+            "我不再杀人，也不容许别人杀人。只要在下能力办得到……也不会让任何人死掉！",
+            "这并非离别，而是启程；不是终结，只是开端……可能会感到怅然若失，但在所难免……",
+            "在下何时都是认真的，否则,对手便不会觉得……在下说的话是认真的。",
+            "活下去的意志是最强的力量！",
+            "拼上剑与心，完成战斗的人生，这就是我找到的答案！"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "kenshin.png",
+            "face_big": "kenshin_b.png",
+            "face_bar": "kenshin_m.png",
+            "face_win": "kenshin_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 100
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "kenshin_slash",
+          "pack": "kenshin",
+          "name": "绯村·剑心 拔刀斋",
+          "says": [
+            "剑是凶器，剑技是杀人的伎俩，|无论用多么美丽的语言去掩饰，那始终是事实",
+            "虽然只是一把剑，但已足以用来保护……在下身边的人了。",
+            "一直以来承蒙照顾，十分感谢，在下是流浪人,又要,再次上路了……",
+            "死去的人最想看到的不是亲人为他报仇，而是亲人能够幸福的活下去。",
+            "创造时代的并不是“刀”，而是使用刀的“人”。",
+            "在下依然是绯村剑心，这一点永远也不会改变！",
+            "我不再杀人，也不容许别人杀人。只要在下能力办得到……也不会让任何人死掉！",
+            "这并非离别，而是启程；不是终结，只是开端……可能会感到怅然若失，但在所难免……",
+            "在下何时都是认真的，否则,对手便不会觉得……在下说的话是认真的。",
+            "活下去的意志是最强的力量！",
+            "拼上剑与心，完成战斗的人生，这就是我找到的答案！"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "kenshin_slash.png",
+            "face_big": "kenshin_slash_b.png",
+            "face_bar": "kenshin_slash_m.png",
+            "face_win": "kenshin_slash_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 100
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "killerbee",
+      "file": "killerbee.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "killerbee",
+          "pack": "killerbee",
+          "name": "奇拉比",
+          "says": [
+            "你这笨蛋，你这混蛋！",
+            "哟！本大爷是最强的！哟！",
+            "哟！你这笨蛋，你这混蛋！哟！……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "killerbee.png",
+            "face_big": "killerbee_b.png",
+            "face_bar": "killerbee_m.png",
+            "face_win": "killerbee_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kimimaro",
+      "file": "kimimaro.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kimimaro",
+          "pack": "kimimaro",
+          "name": "君麻吕",
+          "says": [
+            "好吧，想怎么个死法",
+            "人是为了某种目的而降生的，我坚信，活着便有重要的使命。",
+            "也许的确是这样…我的身体病魔缠身，不能坚持很久…但是，我不会灭亡…而且我不是一个人…作为担当起大蛇丸大人一部分野心的人…我将在大蛇丸大人的心中永存…"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "kimimaro.png",
+            "face_big": "kimimaro_b.png",
+            "face_bar": "kimimaro_m.png",
+            "face_win": "kimimaro_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "konan",
+      "file": "konan.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "konan",
+          "pack": "konan",
+          "name": "小南",
+          "says": [
+            "……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "konan.png",
+            "face_big": "konan_b.png",
+            "face_bar": "konan_m.png",
+            "face_win": "konan_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "lee",
+      "file": "lee.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "lee",
+          "pack": "lee",
+          "name": "李·洛克",
+          "says": [
+            "我就是木叶美丽的苍蓝之兽——李洛克",
+            "现在就是我贯彻我的忍道的时候了！",
+            "以我要证明就算不会用体术或幻术也能成为一个了不起的忍者！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "lee.png",
+            "face_big": "lee_b.png",
+            "face_bar": "lee_m.png",
+            "face_win": "lee_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "lee_domen",
+          "pack": "lee",
+          "name": "李·洛克 杜门",
+          "says": [
+            "我就是木叶美丽的苍蓝之兽——李洛克",
+            "现在就是我贯彻我的忍道的时候了！",
+            "以我要证明就算不会用体术或幻术也能成为一个了不起的忍者！"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "lee_domen.png",
+            "face_big": "lee_domen_b.png",
+            "face_bar": "lee_domen_m.png",
+            "face_win": "lee_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "madara",
+      "file": "madara.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "madara",
+          "pack": "madara",
+          "name": "宇智波·斑",
+          "says": [
+            "现在的我没有力量，换句话说，现在的我只是一具躯壳罢了。",
+            "世间的一切与我融为一体，我将成为一统所有的完全体。",
+            "神话是仿效事实被传承的。",
+            "切攻击对我宇智波斑是没用的。",
+            "好吧，第四次忍界大战，我在此向你们宣战！",
+            "要控制别人，就要学会利用其内心黑暗的技巧。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "madara.png",
+            "face_big": "madara_b.png",
+            "face_bar": "madara_m.png",
+            "face_win": "madara_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "mayuri",
+      "file": "mayuri.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "mayuri",
+          "pack": "mayuri",
+          "name": "涅·茧利",
+          "says": [
+            "我已经对你没兴趣了，闪一边去。",
+            "哎呀哎呀，浪费了我这么多时间。",
+            "药物每天8次，机器实验就每天5次吧，|而改造我也会尽量避免把你搞死。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "mayuri.png",
+            "face_big": "mayuri_b.png",
+            "face_bar": "mayuri_m.png",
+            "face_win": "mayuri_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "naruto",
+      "file": "naruto.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "naruto",
+          "pack": "naruto",
+          "name": "漩涡·鸣人",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "naruto.png",
+            "face_big": "naruto_b.png",
+            "face_bar": "naruto_m.png",
+            "face_win": "naruto_w.png"
+          },
+          "bgm": {
+            "url": "character/naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "naruto_oneTail",
+          "pack": "naruto",
+          "name": "漩涡·鸣人 一尾",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "naruto_oneTail.png",
+            "face_big": "naruto_oneTail_b.png",
+            "face_bar": "naruto_oneTail_m.png",
+            "face_win": "naruto_oneTail_w.png"
+          },
+          "bgm": {
+            "url": "character/naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "naruto_fourTail",
+          "pack": "naruto",
+          "name": "漩涡·鸣人 四尾",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 3,
+          "faces": {
+            "face": "naruto_fourTail.png",
+            "face_big": "naruto_fourTail_b.png",
+            "face_bar": "naruto_fourTail_m.png",
+            "face_win": "naruto_oneTail_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "naruto_hermit",
+      "file": "naruto_hermit.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "naruto_hermit",
+          "pack": "naruto_hermit",
+          "name": "漩涡·鸣人 仙人",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "naruto_hermit.png",
+            "face_big": "naruto_hermit_b.png",
+            "face_bar": "naruto_hermit_m.png",
+            "face_win": "naruto_hermit_w.png"
+          },
+          "bgm": {
+            "url": "character/naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "naruto_kurama",
+          "pack": "naruto_hermit",
+          "name": "漩涡·鸣人 九尾",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "naruto_kurama.png",
+            "face_big": "naruto_kurama_b.png",
+            "face_bar": "naruto_kurama_m.png",
+            "face_win": "naruto_kurama_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "naruto_hermit_old",
+      "file": "naruto_hermit_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "naruto_hermit_old",
+          "pack": "naruto_hermit_old",
+          "name": "[旧版] 漩涡·鸣人 黄金",
+          "says": [
+            "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+            "我是绝对不会放弃的，因为这就是我的忍道！",
+            "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "naruto_hermit_old.png",
+            "face_big": "naruto_hermit_old_b.png",
+            "face_bar": "naruto_hermit_old_m.png",
+            "face_win": "naruto_hermit_old_w.png"
+          },
+          "bgm": {
+            "url": "character/naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "neji",
+      "file": "neji.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "neji",
+          "pack": "neji",
+          "name": "日向·宁次",
+          "says": [
+            "我从来都不认为——上忍就是终点！",
+            "人的命运，是从一出生就被注定了。",
+            "命运，从对手是我的那一刻开始便被决定了。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "neji.png",
+            "face_big": "neji_b.png",
+            "face_bar": "neji_m.png",
+            "face_win": "neji_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja1",
+      "file": "ninja1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_1",
+          "pack": "ninja1",
+          "name": "忍者小兵1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja2",
+      "file": "ninja2.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_2",
+          "pack": "ninja2",
+          "name": "胖忍者兵",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja_earth1",
+      "file": "ninja_earth1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_earth1",
+          "pack": "ninja_earth1",
+          "name": "土影小兵1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja_fire1",
+      "file": "ninja_fire1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_fire1",
+          "pack": "ninja_fire1",
+          "name": "火影小兵1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja_fire2",
+      "file": "ninja_fire2.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_fire2",
+          "pack": "ninja_fire2",
+          "name": "火影小兵2",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja_sand1",
+      "file": "ninja_sand1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_sand1",
+          "pack": "ninja_sand1",
+          "name": "风影小兵1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ninja_thunder1",
+      "file": "ninja_thunder1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_ninja_thunder1",
+          "pack": "ninja_thunder1",
+          "name": "雷影小兵1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "obito",
+      "file": "obito.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "obito",
+          "pack": "obito",
+          "name": "宇智波·带土",
+          "says": [
+            "不重视同伴的人，连废物都不如！",
+            "现实越残酷，内心的空洞就越大。",
+            "这个世界已无所谓的希望，希望和放弃没有任何的区别，|只是一种敷衍的托词罢了。",
+            "我谁也不是，也不想变成谁。。。。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "obito.png",
+            "face_big": "obito_b.png",
+            "face_bar": "obito_m.png",
+            "face_win": "obito_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "obito_trueColors",
+          "pack": "obito",
+          "name": "宇智波·带土 真面目",
+          "says": [
+            "不重视同伴的人，连废物都不如！",
+            "现实越残酷，内心的空洞就越大。",
+            "这个世界已无所谓的希望，希望和放弃没有任何的区别，|只是一种敷衍的托词罢了。",
+            "我谁也不是，也不想变成谁。。。。"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "obito_trueColors.png",
+            "face_big": "obito_trueColors_b.png",
+            "face_bar": "obito_trueColors_m.png",
+            "face_win": "obito_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "obito_old",
+      "file": "obito_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "obito_old",
+          "pack": "obito_old",
+          "name": "[旧版] 宇智波·带土",
+          "says": [
+            "不重视同伴的人，连废物都不如！",
+            "现实越残酷，内心的空洞就越大。",
+            "这个世界已无所谓的希望，希望和放弃没有任何的区别，|只是一种敷衍的托词罢了。",
+            "我谁也不是，也不想变成谁。。。。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "obito_old.png",
+            "face_big": "obito_old_b.png",
+            "face_bar": "obito_old_m.png",
+            "face_win": "obito_old_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "orihime",
+      "file": "orihime.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "orihime",
+          "pack": "orihime",
+          "name": "井上·织姬",
+          "says": [
+            "如果我是那雨滴的话……|那么，我能够像把不曾交会的天空与大地连接起来那样……|把某人的心串联起来吗？",
+            "要是人生有五次就好了。|这样的话我五次都要住在不同的城镇，|五次都要做不同的工作……然后五次都要……喜欢上同一个人。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "orihime.png",
+            "face_big": "orihime_b.png",
+            "face_bar": "orihime_m.png",
+            "face_win": "orihime_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "orochimaru",
+      "file": "orochimaru.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "orochimaru",
+          "pack": "orochimaru",
+          "name": "大蛇丸",
+          "says": [
+            "条约只是让对手麻痹的伪装，从现在开始历史将被改写",
+            "有形的东西迟早会毁灭，无形的东西才会永恒！",
+            "肉体的生命太短暂,太无常"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "orochimaru.png",
+            "face_big": "orochimaru_b.png",
+            "face_bar": "orochimaru_m.png",
+            "face_win": "orochimaru_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "pain",
+      "file": "pain.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "pain",
+          "pack": "pain",
+          "name": "佩恩",
+          "says": [
+            "……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "pain.png",
+            "face_big": "pain_b.png",
+            "face_bar": "pain_m.png",
+            "face_win": "pain_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "pain_old",
+      "file": "pain_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "pain_old",
+          "pack": "pain_old",
+          "name": "[旧版] 佩恩",
+          "says": [
+            "……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "pain_old.png",
+            "face_big": "pain_old_b.png",
+            "face_bar": "pain_old_m.png",
+            "face_win": "pain_old_w.png"
+          },
+          "bgm": {
+            "url": "narutoboss.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "pig1",
+      "file": "pig1.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "xb_pig1",
+          "pack": "pig1",
+          "name": "野猪1",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {},
+          "bgm": {},
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "random",
+      "file": "random.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random",
+          "pack": "random",
+          "name": "随机选择 全人物",
+          "says": [],
+          "comicType": -1,
+          "startFrame": 1,
+          "faces": {
+            "face": "random.png"
+          },
+          "bgm": {},
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "random_bleach",
+      "file": "random_bleach.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random_bleach",
+          "pack": "random_bleach",
+          "name": "随机选择 死神",
+          "says": [],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "random_bleach.png"
+          },
+          "bgm": {},
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "random_naruto",
+      "file": "random_naruto.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random_naruto",
+          "pack": "random_naruto",
+          "name": "随机选择 火影",
+          "says": [],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "random_naruto.png"
+          },
+          "bgm": {},
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "renji",
+      "file": "renji.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "renji",
+          "pack": "renji",
+          "name": "阿散井·恋次",
+          "says": [
+            "我曾经发誓，我说过我一定要救她……|并没有向谁，仅仅是向我的——灵魂而发誓！",
+            "在触不到的燎牙上点火，就象不必仰望星星就能解决，|就象不必喊破喉咙就可以一样。",
+            "其实我非常害怕，虽然表面好像紧追不舍，随时可以应战了，|实际上，我却连你的影子都不敢踩……|其实，我真的很害怕……",
+            "索求斗争……在那之前，所渴望的是什么呢……|呜呼，今夜，再次长啸。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "renji.png",
+            "face_big": "renji_b.png",
+            "face_bar": "renji_m.png",
+            "face_win": "renji_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "rukia",
+      "file": "rukia.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "rukia",
+          "pack": "rukia",
+          "name": "朽木·露琪亚 义骸",
+          "says": [
+            "命运是轮回的吗?还是伸向前方的? | 假如,是轮回的话,那就应该把那轮回之环击碎吗?  | 还是应该逆来顺受呢?",
+            "人们之所以能怀抱希望，是因为他们看不见死亡。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "rukia.png",
+            "face_big": "rukia_b.png",
+            "face_bar": "rukia_m.png",
+            "face_win": "rukia_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "rukia_shikai",
+          "pack": "rukia",
+          "name": "朽木·露琪亚 始解",
+          "says": [
+            "命运是轮回的吗?还是伸向前方的? | 假如,是轮回的话,那就应该把那轮回之环击碎吗?  | 还是应该逆来顺受呢?",
+            "人们之所以能怀抱希望，是因为他们看不见死亡。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "rukia_shikai.png",
+            "face_big": "rukia_shikai_b.png",
+            "face_bar": "rukia_shikai_m.png",
+            "face_win": "rukia_shikai_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sakura",
+      "file": "sakura.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "sakura",
+          "pack": "sakura",
+          "name": "春野·樱",
+          "says": [
+            "我每次都受到其他人的保护，好不甘心哦……既然如此，这次……必须有我来保护我所珍惜的人们了……",
+            "我每次……都希望自己能够成为一个厉害的忍者……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "sakura.png",
+            "face_big": "sakura_b.png",
+            "face_bar": "sakura_m.png",
+            "face_win": "sakura_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sakura_sr",
+      "file": "sakura_sr.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "sakura_sr",
+          "pack": "sakura_sr",
+          "name": "春野·樱 三忍",
+          "says": [
+            "我每次都受到其他人的保护，好不甘心哦……既然如此，这次……必须有我来保护我所珍惜的人们了……",
+            "我每次……都希望自己能够成为一个厉害的忍者……"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "sakura_sr.png",
+            "face_big": "sakura_sr_b.png",
+            "face_bar": "sakura_sr_m.png",
+            "face_win": "sakura_sr_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sasuke",
+      "file": "sasuke.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "sasuke",
+          "pack": "sasuke",
+          "name": "宇智波·佐助",
+          "says": [
+            "羁绊太多，只会迷失自我。",
+            "孤独，不是被父母责备后难过的那种程度比得上的。",
+            "我是个复仇者，我是为复仇而生的，为了复仇我可以放弃一切。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "sasuke.png",
+            "face_big": "sasuke_b.png",
+            "face_bar": "sasuke_m.png",
+            "face_win": "sasuke_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 80
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "sasuke_mantra",
+          "pack": "sasuke",
+          "name": "宇智波·佐助 咒怨",
+          "says": [
+            "羁绊太多，只会迷失自我。",
+            "孤独，不是被父母责备后难过的那种程度比得上的。",
+            "我是个复仇者，我是为复仇而生的，为了复仇我可以放弃一切。"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "sasuke_mantra.png",
+            "face_big": "sasuke_mantra_b.png",
+            "face_bar": "sasuke_mantra_m.png",
+            "face_win": "sasuke_mantra_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "sasuke_susanoo2",
+          "pack": "sasuke",
+          "name": "宇智波·佐助 须佐能乎2",
+          "says": [
+            "羁绊太多，只会迷失自我。",
+            "孤独，不是被父母责备后难过的那种程度比得上的。",
+            "我是个复仇者，我是为复仇而生的，为了复仇我可以放弃一切。"
+          ],
+          "comicType": 1,
+          "startFrame": 2,
+          "faces": {
+            "face": "sasuke_susanoo.png",
+            "face_big": "sasuke_susanoo_b.png",
+            "face_bar": "sasuke_susanoo_m.png",
+            "face_win": "sasuke_susanoo_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sasuke_susanoo",
+      "file": "sasuke_susanoo.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "sasuke_susanoo",
+          "pack": "sasuke_susanoo",
+          "name": "宇智波·佐助 须佐能乎",
+          "says": [
+            "羁绊太多，只会迷失自我。",
+            "孤独，不是被父母责备后难过的那种程度比得上的。",
+            "我是个复仇者，我是为复仇而生的，为了复仇我可以放弃一切。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "sasuke_susanoo.png",
+            "face_big": "sasuke_susanoo_b.png",
+            "face_bar": "sasuke_susanoo_m.png",
+            "face_win": "sasuke_susanoo_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sasuke_susanoo_old",
+      "file": "sasuke_susanoo_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "sasuke_susanoo_old",
+          "pack": "sasuke_susanoo_old",
+          "name": "[旧版] 宇智波·佐助 须佐能乎",
+          "says": [
+            "羁绊太多，只会迷失自我。",
+            "孤独，不是被父母责备后难过的那种程度比得上的。",
+            "我是个复仇者，我是为复仇而生的，为了复仇我可以放弃一切。"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "sasuke_susanoo.png",
+            "face_big": "sasuke_susanoo_old_b.png",
+            "face_bar": "sasuke_susanoo_old_m.png",
+            "face_win": "sasuke_susanoo_old_w.png"
+          },
+          "bgm": {
+            "url": "character/sasuke.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "soifon",
+      "file": "soifon.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "soifon",
+          "pack": "soifon",
+          "name": "碎蜂",
+          "says": [
+            "你的影子就像是……毫无目的的毒针一样……将我的去路给缝死。",
+            "你的光芒就像是……轻柔地打在水塔的雷一般……断绝了我的生命之源。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "soifon.png",
+            "face_big": "soifon_b.png",
+            "face_bar": "soifon_m.png",
+            "face_win": "soifon_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "soifon_old",
+      "file": "soifon_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "soifon_old",
+          "pack": "soifon_old",
+          "name": "[旧版] 碎蜂",
+          "says": [
+            "你的影子就像是……毫无目的的毒针一样……将我的去路给缝死。",
+            "你的光芒就像是……轻柔地打在水塔的雷一般……断绝了我的生命之源。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "soifon_old.png",
+            "face_big": "soifon_b.png",
+            "face_bar": "soifon_m.png",
+            "face_win": "soifon_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "starrk",
+      "file": "starrk.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "starrk",
+          "pack": "starrk",
+          "name": "柯雅泰·史塔克",
+          "says": [
+            "难以忍受的孤独蚀骨吸髓，无法摆脱，无论怎样，只要不再一个人就好，甚至是将自己一分为二。",
+            "我厌恶孤独，但是它却如影随形。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "starrk.png",
+            "face_big": "starrk_b.png",
+            "face_bar": "starrk_m.png",
+            "face_win": "starrk_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "suigetsu",
+      "file": "suigetsu.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "suigetsu",
+          "pack": "suigetsu",
+          "name": "鬼灯·水月",
+          "says": [
+            "你想保护的并不是我想保护的",
+            "真是丢人，你应该能呼吸的",
+            "我有想要守护的东西"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "suigetsu.png",
+            "face_big": "suigetsu_b.png",
+            "face_bar": "suigetsu_m.png",
+            "face_win": "suigetsu_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "temari",
+      "file": "temari.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "temari",
+          "pack": "temari",
+          "name": "手鞠",
+          "says": [
+            "笨蛋！",
+            "哼！不堪一击！"
+          ],
+          "comicType": 1,
+          "startFrame": 1,
+          "faces": {
+            "face": "temari.png",
+            "face_big": "temari_b.png",
+            "face_bar": "temari_m.png",
+            "face_win": "temari_w.png"
+          },
+          "bgm": {
+            "url": "naruto.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "tensa",
+      "file": "tensa.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "tensa",
+          "pack": "tensa",
+          "name": "天锁斩月",
+          "says": [
+            "你想保护的并不是我想保护的",
+            "真是丢人，你应该能呼吸的",
+            "我有想要守护的东西"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "tensa.png",
+            "face_big": "tensa_b.png",
+            "face_bar": "tensa_m.png",
+            "face_win": "tensa_w.png"
+          },
+          "bgm": {
+            "url": "character/ichigo.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "toushirou",
+      "file": "toushirou.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "toushirou",
+          "pack": "toushirou",
+          "name": "日番谷·东狮郎",
+          "says": [
+            "在强烈的阳光下，印在薄冰之上的足迹消失无踪。 | 不必害怕被欺骗，这世界原本就建立在假象之上。",
+            "不要叫我冬狮郎，是日番谷队长！",
+            "还差得远呢！"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "toushirou.png",
+            "face_big": "toushirou_b.png",
+            "face_bar": "toushirou_m.png",
+            "face_win": "toushirou_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "toushirou_bankai",
+          "pack": "toushirou",
+          "name": "日番谷·东狮郎 卍解",
+          "says": [
+            "在强烈的阳光下，印在薄冰之上的足迹消失无踪。 | 不必害怕被欺骗，这世界原本就建立在假象之上。",
+            "不要叫我冬狮郎，是日番谷队长！",
+            "还差得远呢！"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "toushirou_bankai.png",
+            "face_big": "toushirou_bankai_b.png",
+            "face_bar": "toushirou_bankai_m.png",
+            "face_win": "toushirou_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ulquiorra",
+      "file": "ulquiorra.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ulquiorra",
+          "pack": "ulquiorra",
+          "name": "乌尔奇奥拉·西法",
+          "says": [
+            "太阳已经被我们击落了。",
+            "没有什么是我看不到的。",
+            "人类，真是到最后，也出人意料的生物。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "ulquiorra.png",
+            "face_big": "ulquiorra_b.png",
+            "face_bar": "ulquiorra_m.png",
+            "face_win": "ulquiorra_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "ulquiorra_resurreccion",
+          "pack": "ulquiorra",
+          "name": "乌尔奇奥拉·西法 归刃",
+          "says": [
+            "太阳已经被我们击落了。",
+            "没有什么是我看不到的。",
+            "人类，真是到最后，也出人意料的生物。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "ulquiorra_resurreccion.png",
+            "face_big": "ulquiorra_resurreccion_b.png",
+            "face_bar": "ulquiorra_resurreccion_m.png",
+            "face_win": "ulquiorra_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ulquiorra_old",
+      "file": "ulquiorra_old.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ulquiorra_old",
+          "pack": "ulquiorra_old",
+          "name": "[旧版] 乌尔奇奥拉·西法",
+          "says": [
+            "太阳已经被我们击落了。",
+            "没有什么是我看不到的。",
+            "人类，真是到最后，也出人意料的生物。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "ulquiorra_old.png",
+            "face_big": "ulquiorra_old_b.png",
+            "face_bar": "ulquiorra_old_m.png",
+            "face_win": "ulquiorra_old_w.png"
+          },
+          "bgm": {
+            "url": "bleachboss.mp3",
+            "rate": 90
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "uryuu",
+      "file": "uryuu.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "uryuu",
+          "pack": "uryuu",
+          "name": "石田·雨龙",
+          "says": [
+            "我赌上灭却师的骄傲，一定要赢你！",
+            "不堪一击……",
+            "我们被彼此所吸引，像水滴一般，像行星一般；|我们对彼此排斥，像磁铁一般，像肌肤颜色一般。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "uryuu.png",
+            "face_big": "uryuu_b.png",
+            "face_bar": "uryuu_m.png",
+            "face_win": "uryuu_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        },
+        {
+          "id": "uryuu_ginreigojiaku",
+          "pack": "uryuu",
+          "name": "石田·雨龙 银岭弧雀",
+          "says": [
+            "我赌上灭却师的骄傲，一定要赢你！",
+            "不堪一击……",
+            "我们被彼此所吸引，像水滴一般，像行星一般；|我们对彼此排斥，像磁铁一般，像肌肤颜色一般。"
+          ],
+          "comicType": 0,
+          "startFrame": 2,
+          "faces": {
+            "face": "uryuu_ginreigojiaku.png",
+            "face_big": "uryuu_ginreigojiaku_b.png",
+            "face_bar": "uryuu_ginreigojiaku_m.png",
+            "face_win": "uryuu_ginreigojiaku_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "yoruichi",
+      "file": "yoruichi.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "yoruichi",
+          "pack": "yoruichi",
+          "name": "四枫院·夜一",
+          "says": [
+            "要是输了，就再也回不来了。",
+            "你认为这种程度的瞬步就能抓住我吗？|想追我的话尽管来追好了，|瞬神夜一的速度，还不是你们的程度能够追得上的。",
+            "别把人看的太扁了，|我的确是舍弃了军团长之名了，|但我可不记得我把另一个名字也给舍弃了。"
+          ],
+          "comicType": 0,
+          "startFrame": 1,
+          "faces": {
+            "face": "yoruichi.png",
+            "face_big": "yoruichi_b.png",
+            "face_bar": "yoruichi_m.png",
+            "face_win": "yoruichi_w.png"
+          },
+          "bgm": {
+            "url": "bleach.mp3",
+            "rate": 70
+          },
+          "hasWarning": true
+        }
+      ]
+    }
+  ],
+  "assists": [
+    {
+      "pack": "byakuya",
+      "file": "byakuya.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "byakuya",
+          "pack": "byakuya",
+          "name": "朽木·白哉",
+          "comicType": 0,
+          "faces": {
+            "face": "byakuya.png",
+            "face_big": "byakuya_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "gaara",
+      "file": "gaara.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "gaara",
+          "pack": "gaara",
+          "name": "我爱罗",
+          "comicType": 1,
+          "faces": {
+            "face": "gaara.png",
+            "face_big": "gaara_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "gin",
+      "file": "gin.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "gin",
+          "pack": "gin",
+          "name": "市丸·银",
+          "comicType": 0,
+          "faces": {
+            "face": "gin.png",
+            "face_big": "gin_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "grimmjow",
+      "file": "grimmjow.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "grimmjow",
+          "pack": "grimmjow",
+          "name": "葛力姆乔·贾卡杰克",
+          "comicType": 0,
+          "faces": {
+            "face": "grimmjow.png",
+            "face_big": "grimmjow_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "halibel",
+      "file": "halibel.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "halibel",
+          "pack": "halibel",
+          "name": "蒂雅·赫丽贝尔",
+          "comicType": 0,
+          "faces": {
+            "face": "halibel.png",
+            "face_big": "halibel_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "hinata",
+      "file": "hinata.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "hinata",
+          "pack": "hinata",
+          "name": "日向·雏田",
+          "comicType": 1,
+          "faces": {
+            "face": "hinata.png",
+            "face_big": "hinata_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "hiruko",
+      "file": "hiruko.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "hiruko",
+          "pack": "hiruko",
+          "name": "蝎",
+          "comicType": 1,
+          "faces": {
+            "face": "hiruko.png",
+            "face_big": "hiruko_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ichigo_hollow",
+      "file": "ichigo_hollow.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ichigo_hollow",
+          "pack": "ichigo_hollow",
+          "name": "黑崎·一护 牛头",
+          "comicType": 0,
+          "faces": {
+            "face": "ichigo_hollow.png",
+            "face_big": "ichigo_hollow_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ichigo_padipata",
+      "file": "ichigo_padipata.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ichigo_padipata",
+          "pack": "ichigo_padipata",
+          "name": "黑崎·一护 修行",
+          "comicType": 0,
+          "faces": {
+            "face": "ichigo_padipata.png",
+            "face_big": "ichigo_padipata_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ikkaku",
+      "file": "ikkaku.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ikkaku",
+          "pack": "ikkaku",
+          "name": "斑目·一角",
+          "comicType": 0,
+          "faces": {
+            "face": "ikkaku.png",
+            "face_big": "ikkaku_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "ino",
+      "file": "ino.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "ino",
+          "pack": "ino",
+          "name": "山中·井野",
+          "comicType": 1,
+          "faces": {
+            "face": "ino.png",
+            "face_big": "ino_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "itachi",
+      "file": "itachi.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "itachi",
+          "pack": "itachi",
+          "name": "宇智波·鼬",
+          "comicType": 1,
+          "faces": {
+            "face": "itachi.png",
+            "face_big": "itachi_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "jiraiya",
+      "file": "jiraiya.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "jiraiya",
+          "pack": "jiraiya",
+          "name": "自来也",
+          "comicType": 1,
+          "faces": {
+            "face": "jiraiya.png",
+            "face_big": "jiraiya_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kabuto",
+      "file": "kabuto.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kabuto",
+          "pack": "kabuto",
+          "name": "药师·兜",
+          "comicType": 1,
+          "faces": {
+            "face": "kabuto.png",
+            "face_big": "kabuto_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kenpachi",
+      "file": "kenpachi.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kenpachi",
+          "pack": "kenpachi",
+          "name": "更木·剑八",
+          "comicType": 0,
+          "faces": {
+            "face": "kenpachi.png",
+            "face_big": "kenpachi_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kimimaro",
+      "file": "kimimaro.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "kimimaro",
+          "pack": "kimimaro",
+          "name": "君麻吕",
+          "comicType": 1,
+          "faces": {
+            "face": "kimimaro.png",
+            "face_big": "kimimaro_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "kon",
+      "file": "kon.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "kon",
+          "pack": "kon",
+          "name": "魂",
+          "comicType": 0,
+          "faces": {
+            "face": "kon.png",
+            "face_big": "kon_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "madara",
+      "file": "madara.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "madara",
+          "pack": "madara",
+          "name": "宇智波·斑",
+          "comicType": 1,
+          "faces": {
+            "face": "madara.png",
+            "face_big": "madara_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "minato",
+      "file": "minato.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "minato",
+          "pack": "minato",
+          "name": "波风·水门",
+          "comicType": 1,
+          "faces": {
+            "face": "minato.png",
+            "face_big": "minato_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "naruto",
+      "file": "naruto.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "naruto",
+          "pack": "naruto",
+          "name": "漩涡·鸣人",
+          "comicType": 1,
+          "faces": {
+            "face": "naruto.png",
+            "face_big": "naruto_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "nemu",
+      "file": "nemu.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "nemu",
+          "pack": "nemu",
+          "name": "涅·音梦",
+          "comicType": 0,
+          "faces": {
+            "face": "nemu.png",
+            "face_big": "nemu_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "obito_trueColors",
+      "file": "obito_trueColors.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "obito_trueColors",
+          "pack": "obito_trueColors",
+          "name": "宇智波·带土 真面目",
+          "comicType": 1,
+          "faces": {
+            "face": "obito_trueColors.png",
+            "face_big": "obito_trueColors_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "orihime",
+      "file": "orihime.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "orihime",
+          "pack": "orihime",
+          "name": "井上·织姬",
+          "comicType": 0,
+          "faces": {
+            "face": "orihime.png",
+            "face_big": "orihime_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "random",
+      "file": "random.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random",
+          "pack": "random",
+          "name": "随机选择 全人物",
+          "comicType": -1,
+          "faces": {
+            "face": "random.png"
+          },
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "random_bleach",
+      "file": "random_bleach.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random_bleach",
+          "pack": "random_bleach",
+          "name": "随机选择 死神",
+          "comicType": -1,
+          "faces": {
+            "face": "random_bleach.png"
+          },
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "random_naruto",
+      "file": "random_naruto.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "random_naruto",
+          "pack": "random_naruto",
+          "name": "随机选择 火影",
+          "comicType": -1,
+          "faces": {
+            "face": "random_naruto.png"
+          },
+          "hasWarning": false
+        }
+      ]
+    },
+    {
+      "pack": "rangiku",
+      "file": "rangiku.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "rangiku",
+          "pack": "rangiku",
+          "name": "松本·乱菊",
+          "comicType": 0,
+          "faces": {
+            "face": "rangiku.png",
+            "face_big": "rangiku_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "renji",
+      "file": "renji.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "renji",
+          "pack": "renji",
+          "name": "阿散井·恋次",
+          "comicType": 1,
+          "faces": {
+            "face": "renji.png",
+            "face_big": "renji_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sai",
+      "file": "sai.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "sai",
+          "pack": "sai",
+          "name": "佐井",
+          "comicType": 1,
+          "faces": {
+            "face": "sai.png",
+            "face_big": "sai_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "sakura",
+      "file": "sakura.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "sakura",
+          "pack": "sakura",
+          "name": "春野·樱",
+          "comicType": 1,
+          "faces": {
+            "face": "sakura.png",
+            "face_big": "sakura_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "shikamaru",
+      "file": "shikamaru.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "shikamaru",
+          "pack": "shikamaru",
+          "name": "奈良·鹿丸",
+          "comicType": 1,
+          "faces": {
+            "face": "shikamaru.png",
+            "face_big": "shikamaru_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "shishio",
+      "file": "shishio.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "shishio",
+          "pack": "shishio",
+          "name": "志志雄·真实",
+          "comicType": 1,
+          "faces": {
+            "face": "shishio.png",
+            "face_big": "shishio_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "soifon",
+      "file": "soifon.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "soifon",
+          "pack": "soifon",
+          "name": "碎蜂",
+          "comicType": 0,
+          "faces": {
+            "face": "soifon.png",
+            "face_big": "soifon_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "starrk",
+      "file": "starrk.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "starrk",
+          "pack": "starrk",
+          "name": "柯雅泰·史塔克",
+          "comicType": 0,
+          "faces": {
+            "face": "starrk.png",
+            "face_big": "starrk_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "suigetsu",
+      "file": "suigetsu.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "suigetsu",
+          "pack": "suigetsu",
+          "name": "鬼灯·水月",
+          "comicType": 1,
+          "faces": {
+            "face": "suigetsu.png",
+            "face_big": "suigetsu_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "temari",
+      "file": "temari.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "temari",
+          "pack": "temari",
+          "name": "手鞠",
+          "comicType": 1,
+          "faces": {
+            "face": "temari.png",
+            "face_big": "temari_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "tenten",
+      "file": "tenten.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "tenten",
+          "pack": "tenten",
+          "name": "天天",
+          "comicType": 1,
+          "faces": {
+            "face": "tenten.png",
+            "face_big": "tenten_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "tsuchikage",
+      "file": "tsuchikage.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "tsuchikage",
+          "pack": "tsuchikage",
+          "name": "大野木",
+          "comicType": 1,
+          "faces": {
+            "face": "tsuchikage.png",
+            "face_big": "tsuchikage_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "tsunate",
+      "file": "tsunate.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "tsunate",
+          "pack": "tsunate",
+          "name": "纲手",
+          "comicType": 1,
+          "faces": {
+            "face": "tsunate.png",
+            "face_big": "tsunate_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "uryuu",
+      "file": "uryuu.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "uryuu",
+          "pack": "uryuu",
+          "name": "石田·雨龙",
+          "comicType": 0,
+          "faces": {
+            "face": "uryuu.png",
+            "face_big": "uryuu_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "utakata",
+      "file": "utakata.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "utakata",
+          "pack": "utakata",
+          "name": "泡沫",
+          "comicType": 1,
+          "faces": {
+            "face": "utakata.png",
+            "face_big": "utakata_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "yachiru",
+      "file": "yachiru.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "yachiru",
+          "pack": "yachiru",
+          "name": "草鹿·八千流",
+          "comicType": 0,
+          "faces": {
+            "face": "yachiru.png",
+            "face_big": "yachiru_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "yamamoto",
+      "file": "yamamoto.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "yamamoto",
+          "pack": "yamamoto",
+          "name": "山本·元柳斎重国",
+          "comicType": 0,
+          "faces": {
+            "face": "yamamoto.png",
+            "face_big": "yamamoto_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "yls",
+      "file": "yls.swf",
+      "extracted": false,
+      "variants": [
+        {
+          "id": "yls",
+          "pack": "yls",
+          "name": "千手·扉间",
+          "comicType": 1,
+          "faces": {
+            "face": "yls.png",
+            "face_big": "yls_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    },
+    {
+      "pack": "yoruichi",
+      "file": "yoruichi.swf",
+      "extracted": true,
+      "variants": [
+        {
+          "id": "yoruichi",
+          "pack": "yoruichi",
+          "name": "四枫院·夜一",
+          "comicType": 0,
+          "faces": {
+            "face": "yoruichi.png",
+            "face_big": "orihime_b.png"
+          },
+          "hasWarning": true
+        }
+      ]
+    }
+  ],
+  "maps": [
+    {
+      "pack": "desert",
+      "id": "desert",
+      "name": "沙漠",
+      "file": "desert.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "jianchang",
+      "id": "jianchang",
+      "name": "斩魂刀冢",
+      "file": "jianchang.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "jingyantin",
+      "id": "jingyantin",
+      "name": "静涎亭",
+      "file": "jingyantin.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "liuhunjie",
+      "id": "liuhunjie",
+      "name": "流魂街",
+      "file": "liuhunjie.swf",
+      "bgm": "village.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "louding",
+      "id": "louding",
+      "name": "楼顶",
+      "file": "louding.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "mountain",
+      "id": "mountain",
+      "name": "大山",
+      "file": "mountain.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "muyecun",
+      "id": "muyecun",
+      "name": "木叶村",
+      "file": "muyecun.swf",
+      "bgm": "village.mp3",
+      "extracted": true
+    },
+    {
+      "pack": "neixin",
+      "id": "neixin",
+      "name": "内心世界",
+      "file": "neixin.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "pubu",
+      "id": "pubu",
+      "name": "火影瀑布",
+      "file": "pubu.swf",
+      "bgm": "pubu.mp3",
+      "extracted": true
+    },
+    {
+      "pack": "random",
+      "id": "random",
+      "name": "随机场景",
+      "file": "random.swf",
+      "bgm": "",
+      "extracted": false
+    },
+    {
+      "pack": "senlin",
+      "id": "senlin",
+      "name": "森林",
+      "file": "senlin.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "shihunjietongdao",
+      "id": "shihunjietongdao",
+      "name": "尸魂界通道",
+      "file": "shihunjietongdao.swf",
+      "bgm": "shandong.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "shuangji",
+      "id": "shuangji",
+      "name": "双极",
+      "file": "shuangji.swf",
+      "bgm": "wind.mp3",
+      "extracted": true
+    },
+    {
+      "pack": "snow",
+      "id": "snow",
+      "name": "雪地",
+      "file": "snow.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "wenquan",
+      "id": "wenquan",
+      "name": "温泉",
+      "file": "wenquan.swf",
+      "bgm": "water.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "woods",
+      "id": "woods",
+      "name": "树林",
+      "file": "woods.swf",
+      "bgm": "wind.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "wuyingcun",
+      "id": "wuyingcun",
+      "name": "水影村",
+      "file": "wuyingcun.swf",
+      "bgm": "village.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "xianshi",
+      "id": "xianshi",
+      "name": "现世",
+      "file": "xianshi.swf",
+      "bgm": "city.mp3",
+      "extracted": true
+    },
+    {
+      "pack": "yuzhibocun",
+      "id": "yuzhibocun",
+      "name": "宇智波村",
+      "file": "yuzhibocun.swf",
+      "bgm": "village.mp3",
+      "extracted": false
+    },
+    {
+      "pack": "zoulang",
+      "id": "zoulang",
+      "name": "十三番队",
+      "file": "zoulang.swf",
+      "bgm": "village.mp3",
+      "extracted": false
+    }
+  ]
+}

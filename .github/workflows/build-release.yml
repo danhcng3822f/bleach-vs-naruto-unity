@@ -1,0 +1,114 @@
+name: Build & Verify BVN Unity 6
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target build platform
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - StandaloneLinux64
+          - StandaloneWindows64
+          - Android
+
+permissions:
+  contents: read
+
+jobs:
+  verify-core-and-assets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Python verifier deps
+        run: pip install pillow pytest
+      - name: Run Python importer, SWF decompiler & Unity static checks
+        run: |
+          pytest -v tools/swf_decompiler/tests tools/bvn_import/tests
+          python tools/bvn_import/verify_unity_project.py
+
+  build-unity:
+    needs: verify-core-and-assets
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(inputs.platform == 'StandaloneLinux64' && '[{"targetPlatform":"StandaloneLinux64","artifactName":"BleachVsNaruto-linux-x64","artifactFile":"BleachVsNaruto-linux-x64.tar.gz"}]' || inputs.platform == 'StandaloneWindows64' && '[{"targetPlatform":"StandaloneWindows64","artifactName":"BleachVsNaruto-windows-x64","artifactFile":"BleachVsNaruto-windows-x64.zip"}]' || inputs.platform == 'Android' && '[{"targetPlatform":"Android","artifactName":"BleachVsNaruto-android","artifactFile":"BleachVsNaruto-android.apk"}]' || '[{"targetPlatform":"StandaloneLinux64","artifactName":"BleachVsNaruto-linux-x64","artifactFile":"BleachVsNaruto-linux-x64.tar.gz"},{"targetPlatform":"StandaloneWindows64","artifactName":"BleachVsNaruto-windows-x64","artifactFile":"BleachVsNaruto-windows-x64.zip"},{"targetPlatform":"Android","artifactName":"BleachVsNaruto-android","artifactFile":"BleachVsNaruto-android.apk"}]') }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: true
+
+      - name: Check Unity license secrets
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Missing UNITY_EMAIL or UNITY_PASSWORD repository secrets (Unity 6 uses entitlement-based activation; optionally add UNITY_SERIAL for Pro)."
+            exit 1
+          fi
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: Library-${{ matrix.targetPlatform }}-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ matrix.targetPlatform }}-
+            Library-
+
+      - name: Build Unity Project (${{ matrix.targetPlatform }})
+        uses: game-ci/unity-builder@eb1b9fba120c6e62c9fb7a7a81d6c107ce004c45 # v6.0.0
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: unity
+          targetPlatform: ${{ matrix.targetPlatform }}
+          cliVersion: v0.1.77
+          buildName: BleachVsNaruto
+          buildsPath: build
+          versioning: Custom
+          version: 1.0.${{ github.run_number }}
+          androidVersionCode: ${{ 100 + github.run_number }}
+          androidExportType: androidPackage
+          androidSymbolType: none
+
+      - name: Package build output
+        run: |
+          case "${{ matrix.targetPlatform }}" in
+            StandaloneLinux64)
+              test -x build/StandaloneLinux64/BleachVsNaruto.x86_64
+              tar -C build/StandaloneLinux64 -czf "${{ matrix.artifactFile }}" .
+              ;;
+            StandaloneWindows64)
+              test -f build/StandaloneWindows64/BleachVsNaruto.exe
+              (cd build/StandaloneWindows64 && zip -rq "../../${{ matrix.artifactFile }}" .)
+              ;;
+            Android)
+              test -f build/Android/BleachVsNaruto.apk
+              cp build/Android/BleachVsNaruto.apk "${{ matrix.artifactFile }}"
+              ;;
+          esac
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifactName }}
+          path: ${{ matrix.artifactFile }}
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,368 @@
+using System;
+using System.Collections.Generic;
+
+namespace Bvn.Core
+{
+    /// <summary>Deterministic pure-C# self-tests callable inside Unity Editor menu checks or CI.</summary>
+    public static class BvnSelfTests
+    {
+        public static List<string> RunAll()
+        {
+            var failures = new List<string>();
+            TestJsonRoundtrip(failures);
+            TestTimelineVm(failures);
+            TestPhysicsAndMatch(failures);
+            TestHurtBreakExplodeAndReplace(failures);
+            TestGhostStepAndJump(failures);
+            TestFloorBounceTanAndLie(failures);
+            TestSimultaneousHitAndProjectileClash(failures);
+            TestMissionAndMusouParsing(failures);
+            TestAiHurtBreakInput(failures);
+            return failures;
+        }
+
+        private static void Assert(bool cond, string msg, List<string> failures)
+        {
+            if (!cond) failures.Add(msg);
+        }
+
+        private static FighterBundleData MakeTestBundle(int comicType, bool withIdleHitbox = false)
+        {
+            var idleFrame = new TimelineFrameData
+            {
+                FrameNumber = 1,
+                Labels = { FighterSpecialFrame.Idle },
+                Bdmn = new FloatRect(-15, -60, 30, 60)
+            };
+            if (withIdleHitbox)
+                idleFrame.Hits["k1atm"] = new FloatRect(-5, -55, 65, 45);
+
+            return new FighterBundleData
+            {
+                Pack = comicType == 1 ? "naruto_test" : "ichigo_test",
+                Variants =
+                {
+                    new FighterVariantData
+                    {
+                        Id = "v1", McId = 1, ComicType = comicType, Speed = 8f, JumpPower = 15f,
+                        Hits = { ["k1"] = new HitVo { Id = "k1", Power = 50, HitX = 5, HurtTime = 400 } }
+                    }
+                },
+                Mcs =
+                {
+                    [1] = new SpriteTimelineData
+                    {
+                        SpriteId = 1,
+                        FrameCount = 5,
+                        Frames =
+                        {
+                            idleFrame,
+                            new TimelineFrameData { FrameNumber = 2, Labels = { FighterSpecialFrame.Hurt }, Bdmn = new FloatRect(-15, -60, 30, 60) },
+                            new TimelineFrameData { FrameNumber = 3, Labels = { FighterSpecialFrame.HurtFly }, Bdmn = new FloatRect(-15, -60, 30, 60) },
+                            new TimelineFrameData { FrameNumber = 4, Labels = { FighterSpecialFrame.HurtFlyTan }, Bdmn = new FloatRect(-15, -60, 30, 60) },
+                            new TimelineFrameData { FrameNumber = 5, Labels = { FighterSpecialFrame.HurtFlyLie }, Bdmn = new FloatRect(-15, -60, 30, 60) }
+                        }
+                    }
+                }
+            };
+        }
+
+        private static void TestJsonRoundtrip(List<string> failures)
+        {
+            var profile = new SaveProfile { AiLevel = 5, ClassicMode = true, BgmVolume = 0.4f };
+            var back = SaveProfile.FromJson(profile.ToJson());
+            Assert(back.AiLevel == 5 && back.ClassicMode, "SaveProfile roundtrip failed", failures);
+        }
+
+        private static void TestTimelineVm(List<string> failures)
+        {
+            var bundle = new FighterBundleData
+            {
+                Pack = "test",
+                Variants =
+                {
+                    new FighterVariantData
+                    {
+                        Id = "test", McId = 1, Speed = 8f, JumpPower = 15f,
+                        Hits = { ["k1"] = new HitVo { Id = "k1", Power = 50, HitX = 5, HurtTime = 400 } }
+                    }
+                },
+                Mcs =
+                {
+                    [1] = new SpriteTimelineData
+                    {
+                        SpriteId = 1, FrameCount = 10,
+                        Frames = { new TimelineFrameData { FrameNumber = 1, Labels = { FighterSpecialFrame.Idle } } }
+                    }
+                }
+            };
+            var engine = new MatchEngine(new MatchSetup
+            {
+                P1Team = { (bundle, "test", null) },
+                P2Team = { (bundle, "test", null) }
+            });
+            var ast = JsonMini.ParseList("[{\"type\":\"call\",\"callee\":{\"type\":\"member\",\"object\":{\"type\":\"ident\",\"name\":\"$mc_ctrler\"},\"property\":\"movePercent\"},\"args\":[{\"type\":\"literal\",\"value\":2},{\"type\":\"literal\",\"value\":0}]}]");
+            new TimelineAstVm().Execute(ast, engine.P1);
+            Assert(Math.Abs(engine.P1.VecX - 16f) < 0.01f, $"TimelineAstVm movePercent failed: {engine.P1.VecX}", failures);
+        }
+
+        private static void TestPhysicsAndMatch(List<string> failures)
+        {
+            var fBundle = new FighterBundleData
+            {
+                Pack = "test",
+                Variants = { new FighterVariantData { Id = "test", McId = 1, Speed = 8f, JumpPower = 15f } },
+                Mcs =
+                {
+                    [1] = new SpriteTimelineData
+                    {
+                        SpriteId = 1, FrameCount = 5,
+                        Frames =
+                        {
+                            new TimelineFrameData
+                            {
+                                FrameNumber = 1, Labels = { FighterSpecialFrame.Idle },
+                                Bdmn = new FloatRect(-15, -60, 30, 60),
+                                Hits = { ["k1atm"] = new FloatRect(0, -50, 50, 40) }
+                            }
+                        }
+                    }
+                }
+            };
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 800, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 320, P2Y = 540 },
+                P1Team = { (fBundle, "test", null) },
+                P2Team = { (fBundle, "test", null) }
+            });
+            float hpBefore = engine.P2.Hp;
+            engine.StepSimulation(default, default);
+            Assert(engine.P2.Hp < hpBefore, $"Expected hitbox overlap damage in MatchEngine step ({engine.P2.Hp} vs {hpBefore})", failures);
+        }
+
+        private static void TestHurtBreakExplodeAndReplace(List<string> failures)
+        {
+            var bleach = MakeTestBundle(0);
+            var target = MakeTestBundle(1);
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 340, P2Y = 540 },
+                P1Team = { (bleach, "v1", null) },
+                P2Team = { (target, "v1", null) }
+            });
+            engine.P1.Qi = 150f;
+            engine.P1.Energy = 80f;
+            engine.P1.BeHit(new HitVo { OwnerEntityId = engine.P2.EntityId, Power = 20, HitX = 2, HurtTime = 400 }, new FloatRect(300, 500, 10, 10));
+            engine.StepSimulation(new InputSnapshot { Special = true }, default);
+
+            Assert(engine.P1.IsExplodeActive, "Bleach hurt-break should activate EnergyExplode", failures);
+            Assert(engine.IsBlackBackPaused, "EnergyExplode should pause world via BlackBackPause", failures);
+            Assert(engine.P1.Qi < 100f, $"EnergyExplode should consume 100 Qi (Qi={engine.P1.Qi})", failures);
+
+            for (int i = 0; i < BvnConfig.ExplodePauseFrames; i++)
+                engine.StepSimulation(default, default);
+
+            Assert(!engine.IsBlackBackPaused, "BlackBackPause should end after ExplodePauseFrames", failures);
+            bool hasResume = false, hasExplode2 = false;
+            foreach (var ev in engine.VisualEvents)
+            {
+                if (ev.Kind == VisualEventKind.BlackBackResume) hasResume = true;
+                if (ev.Kind == VisualEventKind.Effect && ev.Id == "explodeSp2") hasExplode2 = true;
+            }
+            Assert(hasResume && hasExplode2, "BlackBackPause end should emit BlackBackResume and explodeSp2", failures);
+
+            float p2HpBefore = engine.P2.Hp;
+            for (int i = 0; i < 8; i++)
+                engine.StepSimulation(default, default);
+            Assert(engine.P2.Hp < p2HpBefore, $"EnergyExplode active hitbox should hit nearby P2 ({engine.P2.Hp} vs {p2HpBefore})", failures);
+
+            // Naruto Replace Skill ("替身")
+            var nEngine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 200, P1Y = 540, P2X = 500, P2Y = 540 },
+                P1Team = { (MakeTestBundle(1), "v1", null) },
+                P2Team = { (MakeTestBundle(0), "v1", null) }
+            });
+            nEngine.P1.Qi = 150f;
+            nEngine.P1.Energy = 80f;
+            nEngine.P1.BeHit(new HitVo { OwnerEntityId = nEngine.P2.EntityId, Power = 20, HitX = 2, HurtTime = 400 }, new FloatRect(200, 500, 10, 10));
+            nEngine.StepSimulation(new InputSnapshot { Special = true }, default);
+
+            Assert(nEngine.P1.X > 350f, $"ReplaceSkill should teleport Naruto behind opponent (X={nEngine.P1.X})", failures);
+            Assert(!nEngine.P1.IsAllowBeHit, "ReplaceSkill should grant invulnerability frames", failures);
+            Assert(nEngine.IsBlackBackPaused, "ReplaceSkill should activate BlackBackPause", failures);
+        }
+
+        private static void TestGhostStepAndJump(List<string> failures)
+        {
+            var b = MakeTestBundle(0);
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 500, P2Y = 540 },
+                P1Team = { (b, "v1", null) },
+                P2Team = { (b, "v1", null) }
+            });
+
+            engine.P1.Qi = 100f;
+            engine.P1.Energy = 100f;
+            engine.StepSimulation(new InputSnapshot { Down = true, Dash = true }, default);
+            Assert(engine.P1.IsGhostStepping && engine.P1.GhostStepType == 0, "Down+Dash with >=60 Qi / >=80 Energy should trigger GhostStep", failures);
+            Assert(!engine.P1.IsAllowBeHit, "GhostStep should set IsAllowBeHit=false", failures);
+            Assert(Math.Abs(engine.P1.Qi - 40f) < 0.01f, $"GhostStep should cost 60 Qi (Qi={engine.P1.Qi})", failures);
+
+            engine.P1.ResetForRound(300f, 540f, 1, true);
+            engine.StepSimulation(default, default);
+            engine.P1.Qi = 100f;
+            engine.P1.Energy = 100f;
+            engine.StepSimulation(new InputSnapshot { Up = true, Dash = true }, default);
+            Assert(engine.P1.IsGhostStepping && engine.P1.GhostStepType == 1, "Up+Dash should trigger GhostJump", failures);
+            Assert(engine.P1.IsInAir && engine.P1.VecY < 0f, "GhostJump should launch upward into air", failures);
+        }
+
+        private static void TestFloorBounceTanAndLie(List<string> failures)
+        {
+            var b = MakeTestBundle(0);
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 100, P1Y = 540, P2X = 500, P2Y = 540 },
+                P1Team = { (b, "v1", null) },
+                P2Team = { (b, "v1", null) }
+            });
+            engine.P2.BeHit(new HitVo
+            {
+                OwnerEntityId = engine.P1.EntityId,
+                OwnerDirect = 1,
+                Power = 20,
+                HitX = 3f,
+                HitY = -10f,
+                HitType = HitType.Kan,
+                HurtType = FighterHurtType.HurtFly
+            }, new FloatRect(500, 500, 10, 10));
+
+            bool sawTan = false, sawDown = false, sawFloorLow = false, sawFloorNormal = false;
+            for (int i = 0; i < 120; i++)
+            {
+                engine.StepSimulation(default, default);
+                if (engine.P2.ActionState == FighterActionState.HurtDownTan) sawTan = true;
+                if (engine.P2.ActionState == FighterActionState.HurtDown) sawDown = true;
+            }
+            foreach (var ev in engine.VisualEvents)
+            {
+                if (ev.Kind == VisualEventKind.Effect && ev.Id == "hit_floor_low") sawFloorLow = true;
+                if (ev.Kind == VisualEventKind.Effect && ev.Id == "hit_floor") sawFloorNormal = true;
+            }
+            Assert(sawTan, "HurtFly should bounce once into HurtDownTan on first floor touch", failures);
+            Assert(sawDown, "HurtDownTan should settle into HurtDown on second floor touch", failures);
+            Assert(sawFloorLow && sawFloorNormal, "Floor bounce should emit hit_floor_low then hit_floor effects", failures);
+        }
+
+        private static void TestSimultaneousHitAndProjectileClash(List<string> failures)
+        {
+            var hitBundle = MakeTestBundle(0, withIdleHitbox: true);
+            var simEngine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 315, P2Y = 540 },
+                P1Team = { (hitBundle, "v1", null) },
+                P2Team = { (hitBundle, "v1", null) }
+            });
+            float p1Hp0 = simEngine.P1.Hp, p2Hp0 = simEngine.P2.Hp;
+            simEngine.StepSimulation(default, default);
+            Assert(simEngine.P1.Hp < p1Hp0 && simEngine.P2.Hp < p2Hp0,
+                $"Simultaneous hit trade failed (P1:{simEngine.P1.Hp}/{p1Hp0}, P2:{simEngine.P2.Hp}/{p2Hp0})", failures);
+
+            // Projectile clash
+            var passive = MakeTestBundle(0);
+            var clashEngine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.Training,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 100, P1Y = 540, P2X = 800, P2Y = 540 },
+                P1Team = { (passive, "v1", null) },
+                P2Team = { (passive, "v1", null) }
+            });
+            var bulletTl = new SpriteTimelineData
+            {
+                SpriteId = 1,
+                FrameCount = 5,
+                Frames = { new TimelineFrameData { FrameNumber = 1, Hits = { ["bullet"] = new FloatRect(-25, -25, 50, 50) } } }
+            };
+            var b1 = new ProjectileEntity(clashEngine, 9001, "b1", clashEngine.P1, 1, bulletTl, new HitVo { Id = "b1", Power = 40 }, true)
+            {
+                X = 300f, Y = 500f, Direct = 1, VecX = 10f, Hp = 40
+            };
+            var b2 = new ProjectileEntity(clashEngine, 9002, "b2", clashEngine.P2, 2, bulletTl, new HitVo { Id = "b2", Power = 40 }, true)
+            {
+                X = 320f, Y = 500f, Direct = -1, VecX = -10f, Hp = 80
+            };
+            clashEngine.Projectiles.Add(b1);
+            clashEngine.Projectiles.Add(b2);
+            clashEngine.StepSimulation(default, default);
+
+            Assert(!b1.Alive || !b1.Hitting, "Depleted Team 1 projectile should deactivate after clash", failures);
+            Assert(b2.Hp == 40, $"Stronger Team 2 projectile should drop to Hp=40 after clash (got {b2.Hp})", failures);
+            bool sawHit4 = false;
+            foreach (var ev in clashEngine.VisualEvents)
+                if (ev.Kind == VisualEventKind.Effect && ev.Id == "hit_4") sawHit4 = true;
+            Assert(sawHit4, "Projectile clash should emit hit_4 effect", failures);
+        }
+
+        private static void TestMissionAndMusouParsing(List<string> failures)
+        {
+            string mJson = "{\"level\":[{\"comic_type\":0,\"game_mode\":1,\"stage\":[{\"fighter\":[\"ichigo\"],\"assistant\":\"kon\",\"map\":\"pubu\",\"properties\":{\"attack_rate\":1.25,\"hp_rate\":1.5}}]}]}";
+            var missions = MissionCatalogData.FromJson(mJson);
+            string musouJson = "{\"id\":\"p1\",\"name\":\"p1_ms\",\"missions\":[{\"id\":\"1\",\"map\":\"pubu\",\"time\":180,\"enemyLevel\":2,\"waves\":[{\"hold\":10,\"enemies\":[{\"id\":\"naruto\",\"amount\":2,\"hp\":300,\"isBoss\":false}]}]}]}";
+            var musou = MusouMissionData.ParseAreaJson(musouJson);
+
+            var cat = new CatalogData
+            {
+                Fighters = { new CatalogVariantEntry { Id = "ichigo", Pack = "ichigo", ComicType = 0, Extracted = true } },
+                Assists = { new CatalogVariantEntry { Id = "kon", Pack = "kon", Extracted = true } },
+                Maps = { new CatalogMapEntry { Id = "pubu", Pack = "pubu", Extracted = true } }
+            };
+            cat.FighterById["ichigo"] = cat.Fighters[0];
+            cat.AssistById["kon"] = cat.Assists[0];
+            cat.MapById["pubu"] = cat.Maps[0];
+
+            var flow = new GameFlowController(cat, new SaveProfile(), null, missions, musou);
+            flow.StartModeSelection(GameMode.SingleArcade);
+            flow.TrySelectFighter(cat.Fighters[0]);
+            flow.TrySelectAssist(cat.Assists[0]);
+
+            Assert(Math.Abs(flow.CurrentEnemyAttackRate - 1.25f) < 0.001f, $"Mission attack_rate failed: {flow.CurrentEnemyAttackRate}", failures);
+            Assert(Math.Abs(flow.CurrentEnemyHpRate - 1.5f) < 0.001f, $"Mission hp_rate failed: {flow.CurrentEnemyHpRate}", failures);
+            Assert(flow.TotalArcadeStages == 1, $"Expected 1 arcade stage, got {flow.TotalArcadeStages}", failures);
+            Assert(musou.Count == 1 && musou[0].Waves.Count == 1, "Musou area json parse failed", failures);
+        }
+
+        private static void TestAiHurtBreakInput(List<string> failures)
+        {
+            var b = MakeTestBundle(0);
+            var engine = new MatchEngine(new MatchSetup
+            {
+                Mode = GameMode.SingleVsCpu,
+                Map = new MapBundleData { Left = 0, Right = 960, Bottom = 600, PlayerBottom = 540, P1X = 300, P1Y = 540, P2X = 350, P2Y = 540 },
+                P1Team = { (b, "v1", null) },
+                P2Team = { (b, "v1", null) }
+            });
+            engine.P2.Qi = 150f;
+            engine.P2.Energy = 80f;
+            engine.P2.BeHit(new HitVo { OwnerEntityId = engine.P1.EntityId, Power = 20, HitX = 2, HurtTime = 400 }, new FloatRect(350, 500, 10, 10));
+
+            var ai = new FighterAiController(engine.P2, 6, 42);
+            bool sawSpecial = false;
+            bool sawDashForHurtBreak = false;
+            for (int i = 0; i < 20; i++)
+            {
+                var snap = ai.Decide(engine.P1);
+                if (snap.Special) { sawSpecial = true; break; }
+                if (snap.Dash) sawDashForHurtBreak = true;
+            }
+            Assert(sawSpecial && !sawDashForHurtBreak, "AI hurt-break should press Special (O) rather than Dash", failures);
+        }
+    }
+}
