@@ -1884,9 +1884,7 @@ namespace Bvn.Core
                     return null;
                 case "useEnergy":
                 case "loseEnergy":
-                    Energy = Math.Max(0f, Energy - F(0));
-                    if (Energy <= 0f) EnergyOverLoad = true;
-                    _energyCooldown = (int)(BvnConfig.UseEnergyCdSec * BvnConfig.FpsGame);
+                    UseEnergy(F(0));
                     return null;
                 case "setVisible":
                     Visible = B(0, true);
