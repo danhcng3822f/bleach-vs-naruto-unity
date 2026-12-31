@@ -533,7 +533,7 @@ namespace Bvn.Core
                 var ownerFighter = FindFighter(h.OwnerEntityId);
                 if (ownerFighter != null)
                 {
-                    ownerFighter.NotifyHitConnected(h.Id);
+                    ownerFighter.NotifyHitConnected(h);
                 }
                 else
                 {
@@ -544,11 +544,17 @@ namespace Bvn.Core
                     {
                         if (!ownerProj.Alive || !ownerProj.Hitting || ownerProj.HasAlreadyHit(target.EntityId)) continue;
                         ownerProj.NotifyHitTarget(target.EntityId);
+                        ownerProj.Owner?.AddQi(h.Power * (ownerProj.IsBullet ? BvnConfig.QiAddHitBulletRate : BvnConfig.QiAddHitAttackerRate));
                     }
                     else
                     {
                         foreach (var ast in Assisters)
-                            if (ast.EntityId == h.OwnerEntityId) { ast.NotifyHit(); break; }
+                        {
+                            if (ast.EntityId != h.OwnerEntityId) continue;
+                            ast.NotifyHit();
+                            ast.Owner?.AddQi(h.Power * BvnConfig.QiAddHitAssisterRate);
+                            break;
+                        }
                     }
                 }
 

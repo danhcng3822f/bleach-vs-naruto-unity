@@ -20,6 +20,7 @@ namespace Bvn.Core
             TestAiHurtBreakInput(failures);
             TestCameraAspectAndEntityLifecycles(failures);
             TestInputAndAnimation(failures);
+            TestGuardAndMeters(failures);
             TestHitWindowsAndWaves(failures);
             TestTeamAndCampaign(failures);
             return failures;
@@ -124,6 +125,35 @@ namespace Bvn.Core
             Assert(engine.P1.Playing && engine.P1.ActionState == FighterActionState.Normal, "Unavailable parent pose froze the fighter", failures);
         }
 
+        private static void TestGuardAndMeters(List<string> failures)
+        {
+            var engine = new MatchEngine(Duel(GameMode.SingleVsPeople, MakeTestBundle(0)));
+            engine.SkipIntro();
+            Tick(engine, 2);
+            var f = engine.P1;
+            f.UseEnergy(30);
+            f.FzQi = 0;
+            Tick(engine, 48);
+            Assert(f.Energy == 70 && Math.Abs(f.FzQi - 4.8f) < 0.001f, "Energy cooldown or assist recharge ran at the wrong speed", failures);
+            Tick(engine, 2);
+            Assert(f.Energy == 72, "Energy did not resume after the cooldown", failures);
+            var hit = new HitVo { Id = "k1", Power = 100, OwnerEntityId = engine.P2.EntityId, OwnerDirect = -1, HurtTime = 400 };
+            for (int i = 0; i < 9; i++) engine.StepSimulation(new InputSnapshot { Down = true }, default);
+            f.BeHit(hit, default);
+            Assert(f.Hp == f.HpMax - 5 && Math.Abs(f.Energy - 55.2f) < 0.001f && f.Qi == 8 && !f.CanReceiveHit,
+                "Guard must reduce damage, use energy and grant a short hit gap", failures);
+            for (int i = 0; i < 4; i++) f.RenderAnimateTick();
+            Assert(f.CanReceiveHit, "Guard hit gap did not expire", failures);
+            f.NotifyHitConnected(new HitVo { Id = "strong", Power = 200 });
+            f.NotifyHitConnected(new HitVo { Id = "ultimate", Power = 200, IsBisha = true });
+            Assert(f.Qi == 23, "Strong hits must cap at 15 Qi and Bisha must not charge itself", failures);
+            f.Energy = 1;
+            f.BeHit(hit, default);
+            Assert(f.Hp == f.HpMax - 20 && f.Energy == 0 && f.Action.IsHurting, "Exhausted guard should break", failures);
+            for (int i = 0; i < 4; i++) f.RenderAnimateTick();
+            Assert(f.CanReceiveHit && f.Action.IsHurting, "Guard break left the fighter invulnerable throughout stun", failures);
+        }
+
         private static void TestHitWindowsAndWaves(List<string> failures)
         {
             var fighter = MakeTestBundle(0, true);
@@ -131,10 +161,11 @@ namespace Bvn.Core
             duel.SkipIntro();
             Tick(duel, 5);
             Assert(duel.P2.Hp == duel.P2.HpMax - 50, "Held hit region applied more than once", failures);
+            Assert(Math.Abs(duel.P1.Qi - 8.5f) < 0.001f && Math.Abs(duel.P2.Qi - 4f) < 0.001f, "Hit Qi must follow the incoming power", failures);
             var boxes = fighter.Mcs[1].Frames[0].Hits;
             var region = boxes["k1atm"];
             boxes.Clear();
-            Tick(duel, 1);
+            Tick(duel, 8);
             boxes["k1atm"] = region;
             Tick(duel, 1);
             Assert(duel.P2.Hp == duel.P2.HpMax - 100, "New hit region could not hit again", failures);

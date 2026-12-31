@@ -107,7 +107,7 @@ namespace Bvn.Core
         private string _activeSpecialStatus;
         private int _dropFloorIgnoreFrames;
         private int _hurtDownTimer;
-        private int _energyAddTick;
+        private int _energyCooldown;
 
         public bool IsGhostStepping => _ghostStepIng;
         public int GhostStepType => _ghostStepType;
@@ -207,7 +207,7 @@ namespace Bvn.Core
             _replaceSkillInvulnFrames = 0;
             _hurtYMin = Y;
             _dropFloorIgnoreFrames = _hurtHoldFrame = _hurtDownTimer = _beHitGap = 0;
-            _defenseHoldFrame = _justDefenseFrame = 0;
+            _defenseHoldFrame = _justDefenseFrame = _energyCooldown = 0;
             _prevInput = Input = default;
             Action.JumpTimes = BvnConfig.JumpTimesMax;
             Action.AirHitTimes = BvnConfig.AirHitTimesMax;
@@ -343,8 +343,9 @@ namespace Bvn.Core
 
         public void UseEnergy(float v)
         {
+            if (v > Energy) EnergyOverLoad = true;
             Energy = Math.Max(0f, Energy - v);
-            if (Energy <= 0f) EnergyOverLoad = true;
+            _energyCooldown = (int)(BvnConfig.EnergyUseCooldown * BvnConfig.FpsAnimate);
         }
 
         public void RenderLogic(InputSnapshot rawInput, bool controlsEnabled)
@@ -353,7 +354,6 @@ namespace Bvn.Core
             Input.BeginTick(in _prevInput);
 
             UpdateBuffTimers();
-            RenderEnergyAndFzQi();
             Action.RenderCooldowns();
 
             // Red HP trail decay
@@ -363,7 +363,6 @@ namespace Bvn.Core
                 HpRedTrail = Hp;
 
             if (_justDefenseFrame > 0) _justDefenseFrame--;
-            if (_beHitGap > 0) _beHitGap--;
             if (_dropFloorIgnoreFrames > 0) _dropFloorIgnoreFrames--;
             if (_steelTimer > 0 && --_steelTimer == 0) _isSteelBody = false;
 
@@ -429,6 +428,8 @@ namespace Bvn.Core
 
         public void RenderAnimateTick()
         {
+            RenderEnergyAndFzQi();
+            if (_beHitGap > 0) _beHitGap--;
             if (_replaceSkillInvulnFrames > 0 && --_replaceSkillInvulnFrames == 0)
             {
                 if (!Action.IsHurting && !Action.IsHurtFlying)
@@ -914,6 +915,7 @@ namespace Bvn.Core
         {
             if (!IsAlive || !IsAllowBeHit || hitvo == null) return;
 
+            AddQi(Math.Min(BvnConfig.QiAddBeHitMax, hitvo.Power * BvnConfig.QiAddBeHitRate));
             bool facingAttacker = !hitvo.CheckDirect ||
                                   (X <= _engine.GetEntityX(hitvo.OwnerEntityId) && Direct == 1) ||
                                   (X >= _engine.GetEntityX(hitvo.OwnerEntityId) && Direct == -1);
@@ -925,18 +927,13 @@ namespace Bvn.Core
                     DoJustDefenseHit(hitvo, intersection);
                     return;
                 }
-                if (!hitvo.IsBreakDef && Energy > 0f)
-                {
-                    UseEnergy(Math.Max(2f, hitvo.GetDamage() * 0.08f));
-                    if (Energy > 0f)
-                    {
-                        DoDefenseHit(hitvo, intersection);
-                        return;
-                    }
-                    DoBreakDefense(hitvo, intersection);
-                    return;
-                }
-                DoBreakDefense(hitvo, intersection);
+                LoseHp((int)Math.Round(hitvo.GetDamage() * BvnConfig.DefenseLoseHpRate));
+                if (!IsAlive) return;
+                float cost = hitvo.IsBreakDef ? EnergyMax * BvnConfig.DefenseBreakEnergyRate : Math.Min(50, (int)(hitvo.GetDamage() * 0.2f));
+                bool canBlock = Energy >= cost;
+                UseEnergy(cost);
+                if (canBlock) DoDefenseHit(hitvo, intersection);
+                else DoBreakDefense(hitvo, intersection);
                 return;
             }
 
@@ -946,7 +943,7 @@ namespace Bvn.Core
                 int steelDmg = Math.Max(1, (int)Math.Round(hitvo.GetDamage() * BvnConfig.SteelHurtHpPercent));
                 WasKilledByBisha = hitvo.IsBisha;
                 LoseHp(steelDmg);
-                _beHitGap = BvnConfig.SteelHurtGapFrame;
+                _beHitGap = hitvo.HurtType == FighterHurtType.HurtFly ? BvnConfig.SteelHurtDownGapFrame : BvnConfig.SteelHurtGapFrame;
                 string steelId = (hitvo.HitType == HitType.Kan || hitvo.HitType == HitType.KanHeavy)
                     ? "steel_hit_kan"
                     : (hitvo.HitType == HitType.Magic || hitvo.HitType == HitType.MagicHeavy ||
@@ -972,9 +969,7 @@ namespace Bvn.Core
             int dmg = hitvo.GetDamage();
             LoseHp(dmg);
 
-            // Grant Qi on hit/beHit
-            AddQi(Math.Min(BvnConfig.QiAddBeHitMax, dmg * 0.1f * BvnConfig.QiAddBeHitRate));
-
+            _beHitGap = BvnConfig.HurtGapFrame;
             ComboCount++;
             CurrentHurtDamage += dmg;
 
@@ -994,9 +989,8 @@ namespace Bvn.Core
             {
                 Action.IsHurting = true;
                 ActionState = FighterActionState.HurtIng;
-                _hurtHoldFrame = BvnConfig.ClampI(
-                    (int)Math.Round((hitvo.HurtTime * 0.001f) * BvnConfig.FpsAnimate),
-                    3, 45);
+                _hurtHoldFrame = Math.Max(BvnConfig.HurtGapFrame,
+                    (int)Math.Round(hitvo.HurtTime * 0.001 * BvnConfig.FpsAnimate, MidpointRounding.AwayFromZero) + BvnConfig.HurtFrameOffset);
                 VecX = hitvo.HitX * hitvo.OwnerDirect;
                 DampX = BvnConfig.HurtDampingX;
                 GoFrame(FighterSpecialFrame.Hurt, true);
@@ -1045,10 +1039,10 @@ namespace Bvn.Core
         private void DoJustDefenseHit(HitVo hitvo, FloatRect rect)
         {
             Action.IsDefenseHiting = true;
+            _beHitGap = BvnConfig.DefenseGapFrame;
             _defenseHoldFrame = 2;
             VecX = hitvo.HitX * 0.35f * hitvo.OwnerDirect;
             DampX = BvnConfig.DefenseDampingX;
-            AddQi(Math.Min(BvnConfig.QiAddDefenseMax, hitvo.GetDamage() * 0.12f * BvnConfig.QiAddDefenseRate));
             _engine.EmitVisual(new VisualEvent
             {
                 Kind = VisualEventKind.Effect,
@@ -1065,11 +1059,12 @@ namespace Bvn.Core
         private void DoDefenseHit(HitVo hitvo, FloatRect rect)
         {
             Action.IsDefenseHiting = true;
-            _defenseHoldFrame = BvnConfig.ClampI((int)Math.Round(hitvo.HurtTime * 0.001f * BvnConfig.FpsAnimate * 0.35f),
-                2, BvnConfig.DefenseHoldFrameMax);
-            VecX = hitvo.HitX * 0.6f * hitvo.OwnerDirect;
+            bool down = hitvo.HurtType == FighterHurtType.HurtFly;
+            _beHitGap = down ? BvnConfig.DefenseGapFrameDown : BvnConfig.DefenseGapFrame;
+            _defenseHoldFrame = down ? BvnConfig.DefenseHoldFrameDown : BvnConfig.ClampI(
+                (int)(hitvo.HurtTime * 0.001 * BvnConfig.FpsGame * 0.2), BvnConfig.DefenseHoldFrameMin, BvnConfig.DefenseHoldFrameMax);
+            VecX = hitvo.HitX * hitvo.OwnerDirect;
             DampX = BvnConfig.DefenseDampingX;
-            AddQi(Math.Min(BvnConfig.QiAddDefenseMax, hitvo.GetDamage() * 0.08f * BvnConfig.QiAddDefenseRate));
             _engine.EmitVisual(new VisualEvent
             {
                 Kind = VisualEventKind.Effect,
@@ -1085,12 +1080,12 @@ namespace Bvn.Core
         private void DoBreakDefense(HitVo hitvo, FloatRect rect)
         {
             LoseHp((int)Math.Round(hitvo.GetDamage() * 0.1f));
-            _beHitGap = BvnConfig.BreakDefGapFrame;
-            IsAllowBeHit = false;
+            if (!IsAlive) return;
+            _beHitGap = hitvo.HurtType == FighterHurtType.HurtFly ? BvnConfig.BreakDefDownGapFrame : BvnConfig.BreakDefGapFrame;
             EnergyOverLoad = false;
             Action.ClearState();
             Action.IsHurting = true;
-            _hurtHoldFrame = BvnConfig.BreakDefHoldFrame / 2;
+            _hurtHoldFrame = BvnConfig.BreakDefHoldFrame;
             ActionState = FighterActionState.HurtIng;
             VecX = BvnConfig.ClampF(hitvo.HitX, 5f, 10f) * hitvo.OwnerDirect;
             DampX = BvnConfig.HurtDampingX;
@@ -1162,7 +1157,7 @@ namespace Bvn.Core
                 Action.IsHurtDown = true;
                 HurtFlyState = FighterHurtFlyType.HurtFlyLie;
                 ActionState = FighterActionState.HurtDown;
-                _hurtDownTimer = IsAlive ? (BvnConfig.HitDownFrameHeavy / 2) : 99999;
+                _hurtDownTimer = IsAlive ? BvnConfig.HitDownFrameHeavy : 99999;
                 if (HasFrame(FighterSpecialFrame.HurtFlyLie))
                     GoFrame(FighterSpecialFrame.HurtFlyLie, true);
                 else if (HasFrame(FighterSpecialFrame.HurtFlyTan))
@@ -1203,7 +1198,7 @@ namespace Bvn.Core
             Action.IsHurtDown = true;
             HurtFlyState = FighterHurtFlyType.HurtFlyLie;
             ActionState = FighterActionState.HurtDown;
-            _hurtDownTimer = IsAlive ? (BvnConfig.HitDownFrame / 2) : 99999;
+            _hurtDownTimer = IsAlive ? BvnConfig.HitDownFrame : 99999;
             if (HasFrame(FighterSpecialFrame.HurtFlyLie))
                 GoFrame(FighterSpecialFrame.HurtFlyLie, true);
             else if (HasFrame(FighterSpecialFrame.HurtFlyTan))
@@ -1466,14 +1461,14 @@ namespace Bvn.Core
 
         private void RenderEnergyAndFzQi()
         {
-            _energyAddTick++;
-            if (_energyAddTick % 2 == 0)
+            if (_energyCooldown > 0) _energyCooldown--;
+            else if (Energy < EnergyMax)
             {
                 float add = EnergyOverLoad ? BvnConfig.EnergyAddOverload :
                     (Action.IsDefensing ? BvnConfig.EnergyAddDefense :
                     (Action.IsAttacking ? BvnConfig.EnergyAddAttacking : BvnConfig.EnergyAddNormal));
                 Energy = Math.Min(EnergyMax, Energy + add);
-                if (EnergyOverLoad && Energy >= EnergyMax * BvnConfig.EnergyAddOverloadPer)
+                if (EnergyOverLoad && Energy > BvnConfig.EnergyOverloadResume)
                     EnergyOverLoad = false;
             }
             if (FzQi < BvnConfig.FzQiMax)
@@ -1515,12 +1510,12 @@ namespace Bvn.Core
             Direct = target.X >= X ? 1 : -1;
         }
 
-        public void NotifyHitConnected(string hitId)
+        public void NotifyHitConnected(HitVo hit)
         {
-            if (string.IsNullOrEmpty(hitId)) return;
-            _justHitIds.Add(hitId);
-            _hitEnemyOnce.Add(hitId);
-            AddQi(hitId == "bs" || hitId == "cbs" ? 0 : 8f);
+            if (!hit.IsBisha) AddQi(Math.Min(BvnConfig.QiAddHitMax, hit.Power * BvnConfig.QiAddHitRate));
+            if (string.IsNullOrEmpty(hit.Id)) return;
+            _justHitIds.Add(hit.Id);
+            _hitEnemyOnce.Add(hit.Id);
         }
 
         private void PlayHurtVoice(bool fly)
