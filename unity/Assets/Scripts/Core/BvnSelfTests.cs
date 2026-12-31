@@ -653,8 +653,9 @@ namespace Bvn.Core
 
         private static void TestParityEnhancements(List<string> failures)
         {
-            // 1. FrameForms switching (e.g. Byakuya Bankai -> no-sword form 4 -> return form 3)
+            // 1. FrameForms switching (e.g. Byakuya Bankai -> no-sword form 4 -> return form 2)
             var b = MakeTestBundle(0);
+            b.Variants[0].StartFrame = 1;
             var tl4 = new SpriteTimelineData
             {
                 SpriteId = 1520,
@@ -668,7 +669,14 @@ namespace Bvn.Core
             };
             b.Mcs[1520] = tl4;
             b.FrameForms[4] = new FighterVariantData { Id = "test_f4", StartFrame = 3, McId = 1520, Speed = 4f };
-            var eng = new MatchEngine(Duel(GameMode.SingleVsPeople, b));
+            var mirrorSetup = new MatchSetup
+            {
+                Mode = GameMode.SingleVsPeople,
+                Map = new MapBundleData { P1X = 300, P2X = 336, P1Y = 540, P2Y = 540, PlayerBottom = 540 },
+                P1Team = { (b, "v1", null) },
+                P2Team = { (b, "v1", null) }
+            };
+            var eng = new MatchEngine(mirrorSetup);
             Assert(eng.IsSameFighter, "Mirror match should set IsSameFighter", failures);
             eng.P1.CallMethod("parent.gotoAndStop", new List<object> { 4 });
             Assert(eng.P1.ActiveMc.SpriteId == 1520 && eng.P1.Speed == 4f, "parent.gotoAndStop(4) did not switch to FrameForms[4]", failures);

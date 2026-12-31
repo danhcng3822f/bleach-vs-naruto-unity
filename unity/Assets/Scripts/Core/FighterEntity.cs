@@ -115,7 +115,8 @@ namespace Bvn.Core
         public bool IsHurtBreakHit => _hurtBreakHit;
         public bool IsGlowActive { get; private set; }
         public int GlowColorRgb { get; private set; } = 0xFFFFFF;
-        public int ActiveFormFrame { get; private set; } = 2;
+        public int ActiveFormFrame => _overrideFormFrame > 0 ? _overrideFormFrame : ((Variant?.StartFrame ?? 1) + 1);
+        private int _overrideFormFrame;
 
         // Hit tracking for justHit / targetInRange
         private readonly HashSet<string> _justHitIds = new HashSet<string>(StringComparer.Ordinal);
@@ -167,14 +168,18 @@ namespace Bvn.Core
             {
                 Variant = v;
                 VariantId = v.Id;
+                _overrideFormFrame = 0;
             }
-            else if (v.BishaFaces.Count > 0)
+            else
             {
-                foreach (var kv in v.BishaFaces)
-                    if (Variant != null && !Variant.BishaFaces.ContainsKey(kv.Key))
-                        Variant.BishaFaces[kv.Key] = kv.Value;
+                _overrideFormFrame = v.StartFrame + 1;
+                if (v.BishaFaces.Count > 0)
+                {
+                    foreach (var kv in v.BishaFaces)
+                        if (Variant != null && !Variant.BishaFaces.ContainsKey(kv.Key))
+                            Variant.BishaFaces[kv.Key] = kv.Value;
+                }
             }
-            ActiveFormFrame = v.StartFrame + 1;
             if (v.Speed > 0f) Speed = v.Speed;
             if (v.JumpPower > 0f) JumpPower = v.JumpPower;
             if (v.Heavy > 0f) Heavy = v.Heavy;
