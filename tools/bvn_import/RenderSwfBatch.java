@@ -693,7 +693,22 @@ public class RenderSwfBatch {
             if (mainId != null) {
                 CharacterTag ct = swf.getCharacter(mainId);
                 if (ct instanceof DefineSpriteTag) {
-                    Timeline tl = ((DefineSpriteTag) ct).getTimeline();
+                    DefineSpriteTag msp = (DefineSpriteTag) ct;
+                    Map<Integer, Integer> rawFrameMc = new HashMap<>();
+                    int rawFi = 0;
+                    for (Tag mt : msp.getTags()) {
+                        if (mt instanceof com.jpexs.decompiler.flash.tags.ShowFrameTag) {
+                            rawFi++;
+                        } else if (mt instanceof PlaceObjectTypeTag) {
+                            PlaceObjectTypeTag pt = (PlaceObjectTypeTag) mt;
+                            int pcid = pt.getCharacterId();
+                            if ("mc".equals(pt.getInstanceName()) && pcid > 0 && pcid != mainId
+                                    && swf.getCharacter(pcid) instanceof DefineSpriteTag) {
+                                rawFrameMc.putIfAbsent(rawFi, pcid);
+                            }
+                        }
+                    }
+                    Timeline tl = msp.getTimeline();
                     for (int fi = 0; fi < tl.getFrameCount(); fi++) {
                         Frame f = tl.getFrame(fi);
                         int mcCid = -1;
@@ -704,6 +719,9 @@ public class RenderSwfBatch {
                             } else if (ds.instanceName != null && !ds.instanceName.isEmpty()) {
                                 other.put(ds.instanceName, ds.characterId);
                             }
+                        }
+                        if (mcCid <= 0 || mcCid == mainId || !(swf.getCharacter(mcCid) instanceof DefineSpriteTag)) {
+                            mcCid = rawFrameMc.getOrDefault(fi, mcCid);
                         }
                         if (fi > 0) sb.append(", ");
                         sb.append("{\"frame\": ").append(fi + 1).append(", \"mc\": ").append(mcCid).append(", \"children\": {");
@@ -805,32 +823,74 @@ public class RenderSwfBatch {
                 CharacterTag lct = swf.getCharacter(lds.characterId);
                 double[] lmv = getMatrixValues(lds.matrix);
                 double layerYOffset = ("bg".equals(lname)) ? 0.0 : offsetY;
+                boolean hasScaleOrRotate = Math.abs(lmv[0] - 1.0) > 1e-4
+                        || Math.abs(lmv[1] - 1.0) > 1e-4
+                        || Math.abs(lmv[2]) > 1e-4
+                        || Math.abs(lmv[3]) > 1e-4;
 
-                Timeline layerTl;
-                RECT layerRect;
-                if (lct instanceof DefineSpriteTag) {
+                File pngFile = new File(outDir, lname + ".png");
+                if (lct instanceof DefineSpriteTag && !hasScaleOrRotate) {
                     DefineSpriteTag lsp = (DefineSpriteTag) lct;
                     stripDebugTagsRecursive(swf, lsp, mapHide, new HashSet<>());
-                    layerTl = lsp.getTimeline();
-                    layerRect = computeSpriteRenderRect(swf, lsp, mapHide, true);
-                } else if (lct instanceof DrawableTag) {
-                    // Single non-sprite drawable placed directly on root frame
-                    continue;
-                } else {
-                    continue;
-                }
+                    Timeline layerTl = lsp.getTimeline();
+                    RECT layerRect = computeSpriteRenderRect(swf, lsp, mapHide, true);
 
-                SerializableImage simg = SWF.frameToImageGet(
-                        layerTl, 0, 0, null, 0, layerRect,
-                        new Matrix(), new ColorTransform(), null, 1.0, false, 1
-                );
-                if (simg != null) {
-                    int[] bounds = new int[4];
-                    File pngFile = new File(outDir, lname + ".png");
-                    if (saveTrimmedFromImage(simg, layerRect, pngFile, bounds)) {
-                        int worldX = (int) Math.round(lmv[4]) + bounds[0];
-                        int worldY = (int) Math.round(lmv[5] + layerYOffset) + bounds[1];
-                        renderedLayers.put(lname, new int[]{worldX, worldY, bounds[2], bounds[3]});
+                    SerializableImage simg = SWF.frameToImageGet(
+                            layerTl, 0, 0, null, 0, layerRect,
+                            new Matrix(), new ColorTransform(), null, 1.0, false, 1
+                    );
+                    if (simg != null) {
+                        int[] bounds = new int[4];
+                        if (saveTrimmedFromImage(simg, layerRect, pngFile, bounds)) {
+                            int worldX = (int) Math.round(lmv[4]) + bounds[0];
+                            int worldY = (int) Math.round(lmv[5] + layerYOffset) + bounds[1];
+                            renderedLayers.put(lname, new int[]{worldX, worldY, bounds[2], bounds[3]});
+                        }
+                    }
+                } else if (lct instanceof DrawableTag) {
+                    // Render directly placed DrawableTag (or scaled/rotated sprite) in root stage coordinates
+                    try (FileInputStream copyFis = new FileInputStream(swfPath)) {
+                        SWF copySwf = new SWF(copyFis, false);
+                        List<Tag> rootRemove = new ArrayList<>();
+                        boolean beforeFirstShow = true;
+                        for (Tag t : copySwf.getTags()) {
+                            if (t instanceof com.jpexs.decompiler.flash.tags.ShowFrameTag) {
+                                beforeFirstShow = false;
+                            } else if (beforeFirstShow && t instanceof PlaceObjectTypeTag) {
+                                PlaceObjectTypeTag pt = (PlaceObjectTypeTag) t;
+                                String iname = pt.getInstanceName();
+                                if (!lname.equals(iname)) {
+                                    rootRemove.add(t);
+                                }
+                            }
+                        }
+                        for (Tag rt : rootRemove) {
+                            copySwf.removeTag(rt);
+                        }
+                        CharacterTag copyChar = copySwf.getCharacter(lds.characterId);
+                        if (copyChar instanceof DefineSpriteTag) {
+                            stripDebugTagsRecursive(copySwf, (DefineSpriteTag) copyChar, mapHide, new HashSet<>());
+                        }
+                        copySwf.resetTimeline();
+                        double[] rr = rectFromPlacement(swf, lds.characterId, lds.matrix);
+                        RECT worldRect = new RECT(
+                                (int) Math.floor(rr[0] * TWIPS_PER_PX) - 400,
+                                (int) Math.ceil((rr[0] + rr[2]) * TWIPS_PER_PX) + 400,
+                                (int) Math.floor(rr[1] * TWIPS_PER_PX) - 400,
+                                (int) Math.ceil((rr[1] + rr[3]) * TWIPS_PER_PX) + 400
+                        );
+                        SerializableImage simg = SWF.frameToImageGet(
+                                copySwf.getTimeline(), 0, 0, null, 0, worldRect,
+                                new Matrix(), new ColorTransform(), null, 1.0, false, 1
+                        );
+                        if (simg != null) {
+                            int[] bounds = new int[4];
+                            if (saveTrimmedFromImage(simg, worldRect, pngFile, bounds)) {
+                                int worldX = bounds[0];
+                                int worldY = (int) Math.round(layerYOffset) + bounds[1];
+                                renderedLayers.put(lname, new int[]{worldX, worldY, bounds[2], bounds[3]});
+                            }
+                        }
                     }
                 }
             }

@@ -12,7 +12,13 @@ namespace Bvn.Core
         Victory = 4,
         Settings = 5,
         MoveList = 6,
-        Credits = 7
+        Credits = 7,
+        Logo = 8,
+        Loading = 9,
+        Continue = 10,
+        GameOver = 11,
+        Congratulate = 12,
+        HowToPlay = 13
     }
 
     public enum SelectStep
@@ -49,7 +55,10 @@ namespace Bvn.Core
 
         public int ArcadeStageIndex;
         public int ArcadeScore;
+        public int ContinueCountdownSec = 9;
         public bool CanContinue { get; private set; }
+        public int LastWinnerTeam { get; private set; }
+        private readonly System.Random _rng = new System.Random();
         private bool _stageScored;
         private bool IsCampaign => GameModeUtil.IsArcade(SelectedMode) || SelectedMode == GameMode.MusouArcade;
         public float CurrentEnemyAttackRate = 1f;
@@ -81,6 +90,12 @@ namespace Bvn.Core
             EnsureSelectionsFilled();
         }
 
+        public void GoToLogo()
+        {
+            Screen = GameScreen.Logo;
+            StatusToast = null;
+        }
+
         public void GoToTitle()
         {
             Screen = GameScreen.Title;
@@ -93,9 +108,64 @@ namespace Bvn.Core
             StatusToast = null;
         }
 
+        public void GoToLoading()
+        {
+            EnsureSelectionsFilled();
+            Screen = GameScreen.Loading;
+            StatusToast = null;
+        }
+
+        public void GoToGameOver()
+        {
+            Screen = GameScreen.GameOver;
+            StatusToast = null;
+        }
+
+        public void GoToCongratulate()
+        {
+            Screen = GameScreen.Congratulate;
+            StatusToast = null;
+        }
+
         public void OpenSettings() => Screen = GameScreen.Settings;
         public void OpenMoveList() => Screen = GameScreen.MoveList;
         public void OpenCredits() => Screen = GameScreen.Credits;
+        public void OpenHowToPlay() => Screen = GameScreen.HowToPlay;
+
+        public void SwapTeamOrder(int team, int i, int j)
+        {
+            var list = team == 1 ? P1FighterPicks : P2FighterPicks;
+            if (list == null || i < 0 || j < 0 || i >= list.Count || j >= list.Count || i == j) return;
+            var tmp = list[i];
+            list[i] = list[j];
+            list[j] = tmp;
+        }
+
+        public CatalogVariantEntry ResolveRandomFighter(string id)
+        {
+            if (string.IsNullOrEmpty(id) || !id.StartsWith("random", StringComparison.Ordinal))
+                return null;
+            int? comic = id == "random_bleach" ? 0 : (id == "random_naruto" ? 1 : (int?)null);
+            var pool = Catalog.Fighters.FindAll(f => f.Extracted && !f.Id.StartsWith("xb_", StringComparison.Ordinal) && (!comic.HasValue || f.ComicType == comic.Value));
+            if (pool.Count == 0) pool = Catalog.Fighters.FindAll(f => f.Extracted);
+            return pool.Count > 0 ? pool[_rng.Next(pool.Count)] : null;
+        }
+
+        public CatalogVariantEntry ResolveRandomAssist(string id)
+        {
+            if (string.IsNullOrEmpty(id) || !id.StartsWith("random", StringComparison.Ordinal))
+                return null;
+            int? comic = id == "random_bleach" ? 0 : (id == "random_naruto" ? 1 : (int?)null);
+            var pool = Catalog.Assists.FindAll(a => a.Extracted && (!comic.HasValue || a.ComicType == comic.Value));
+            if (pool.Count == 0) pool = Catalog.Assists.FindAll(a => a.Extracted);
+            return pool.Count > 0 ? pool[_rng.Next(pool.Count)] : null;
+        }
+
+        public CatalogMapEntry ResolveRandomMap()
+        {
+            var pool = Catalog.Maps.FindAll(m => m.Extracted);
+            return pool.Count > 0 ? pool[_rng.Next(pool.Count)] : null;
+        }
 
         public void StartModeSelection(GameMode mode)
         {
@@ -119,6 +189,9 @@ namespace Bvn.Core
 
         public bool TrySelectFighter(CatalogVariantEntry entry)
         {
+            if (entry == null) return false;
+            if (entry.Id.StartsWith("random", StringComparison.Ordinal))
+                entry = ResolveRandomFighter(entry.Id);
             if (entry == null) return false;
             if (!entry.Extracted)
             {
@@ -146,6 +219,9 @@ namespace Bvn.Core
 
         public bool TrySelectAssist(CatalogVariantEntry entry)
         {
+            if (entry == null) return false;
+            if (entry.Id.StartsWith("random", StringComparison.Ordinal))
+                entry = ResolveRandomAssist(entry.Id);
             if (entry == null) return false;
             if (!entry.Extracted)
             {
@@ -180,6 +256,9 @@ namespace Bvn.Core
         public bool TrySelectMap(CatalogMapEntry mapEntry)
         {
             if (SelectStage != SelectStep.Map || mapEntry == null) return false;
+            if (mapEntry.Id == "random" || mapEntry.Pack == "random")
+                mapEntry = ResolveRandomMap();
+            if (mapEntry == null) return false;
             if (!mapEntry.Extracted)
             {
                 StatusToast = $"Map '{mapEntry.Pack}' not extracted yet — run import_bvn.py --maps {mapEntry.Pack}";
@@ -296,6 +375,14 @@ namespace Bvn.Core
 
         public void OnMatchFinished(int winnerTeam)
         {
+            LastWinnerTeam = winnerTeam;
+            if (IsCampaign && winnerTeam == 2)
+            {
+                CanContinue = false;
+                ContinueCountdownSec = 9;
+                Screen = GameScreen.Continue;
+                return;
+            }
             Screen = GameScreen.Victory;
             CanContinue = IsCampaign && winnerTeam == 1 && ArcadeStageIndex + 1 < TotalArcadeStages;
             if (winnerTeam != 1 || _stageScored) return;
@@ -310,6 +397,15 @@ namespace Bvn.Core
                 int waves = CurrentMusouMission?.Waves.Count > 0 ? CurrentMusouMission.Waves.Count : 5;
                 Profile.MusouBestWave = Math.Max(Profile.MusouBestWave, waves);
             }
+        }
+
+        public bool ContinueFromDefeat()
+        {
+            if (Screen != GameScreen.Continue) return false;
+            ArcadeScore = ArcadeScore / 2;
+            _stageScored = false;
+            EnterBattle();
+            return true;
         }
 
         public bool AdvanceStage()

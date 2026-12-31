@@ -61,6 +61,7 @@ namespace Bvn.UnityLayer
         private SpriteRenderer _shineSr;
         private SpriteRenderer _cutInFrameSr;
         private SpriteRenderer _cutInSr;
+        private SpriteTimelineData _cutInFrameClip;
         private int _cutInTimer;
         private int _shineTimer;
         private Color _shineColor;
@@ -70,7 +71,10 @@ namespace Bvn.UnityLayer
         private readonly Dictionary<int, ActiveVfxInstance> _entitySpecialVfx = new Dictionary<int, ActiveVfxInstance>();
         private readonly Dictionary<int, Dictionary<string, ActiveVfxInstance>> _entityBuffAuras = new Dictionary<int, Dictionary<string, ActiveVfxInstance>>();
         private readonly Dictionary<int, Color> _entityTint = new Dictionary<int, Color>();
+        private readonly Dictionary<int, Color> _entityGlow = new Dictionary<int, Color>();
         private readonly Dictionary<int, Vector3> _entityPositions = new Dictionary<int, Vector3>();
+        private bool _mirrorFighter;
+        private bool _mirrorAssister;
         private readonly List<ShadowGhostInstance> _shadowPool = new List<ShadowGhostInstance>();
         private readonly List<ActiveVfxInstance> _vfxPool = new List<ActiveVfxInstance>();
         private readonly List<GameObject> _debugBoxes = new List<GameObject>();
@@ -201,6 +205,7 @@ namespace Bvn.UnityLayer
             _stageRoot = null;
             _cutInTimer = _shineTimer = _frameParity = 0;
             _cutInFrameSr = null;
+            _cutInFrameClip = null;
             _blackBackPaused = false;
             _mobSrs.Clear();
             _projSrs.Clear();
@@ -209,6 +214,7 @@ namespace Bvn.UnityLayer
             _entitySpecialVfx.Clear();
             _entityBuffAuras.Clear();
             _entityTint.Clear();
+            _entityGlow.Clear();
             _entityPositions.Clear();
             _shadowPool.Clear();
             _vfxPool.Clear();
@@ -292,8 +298,19 @@ namespace Bvn.UnityLayer
             if (_frontSr != null && _frontMeta != null)
             {
                 float stageMidX = (camCtrl.StageLeft + camCtrl.StageRight) * 0.5f;
-                _frontSr.transform.position = new Vector3(_frontMeta.X - (camX - stageMidX) * 0.06f, -_frontMeta.Y, 0f);
+                float fx = _frontMeta.X - (camX - stageMidX) * 0.06f;
+                _frontSr.transform.position = new Vector3(fx, -_frontMeta.Y, 0f);
+                var fRect = new FloatRect(fx, _frontMeta.Y, _frontMeta.W, _frontMeta.H);
+                bool overlap = (engine.P1 != null && engine.P1.GetBodyRect().Overlaps(fRect)) ||
+                               (engine.P2 != null && engine.P2.GetBodyRect().Overlaps(fRect));
+                float targetAlpha = overlap ? 0.5f : 1.0f;
+                var fc = _frontSr.color;
+                fc.a = Mathf.Lerp(fc.a, targetAlpha, 0.18f);
+                _frontSr.color = fc;
             }
+
+            _mirrorFighter = engine.IsSameFighter;
+            _mirrorAssister = engine.IsSameAssister;
 
             // Fighters
             _liveIds.Clear();
@@ -350,6 +367,7 @@ namespace Bvn.UnityLayer
                 sr.sprite = fd != null ? _loader.GetTimelineFrameSprite($"BVN/Assists/{a.PackId}/main", fd.SpriteIndex) : null;
                 sr.transform.position = new Vector3(a.X, -a.Y, 0f);
                 sr.transform.localScale = new Vector3(a.Direct, 1f, 1f);
+                sr.color = (_mirrorAssister && a.TeamId == 2) ? new Color(1f, 0.67f, 1f, 1f) : Color.white;
             }
             CleanupStale(_assistSrs, _liveIds);
 
@@ -371,7 +389,15 @@ namespace Bvn.UnityLayer
             sr.sprite = fd != null ? _loader.GetTimelineFrameSprite(resDir, fd.SpriteIndex) : null;
             sr.transform.position = worldPos;
             sr.transform.localScale = new Vector3(f.Direct, 1f, 1f);
-            sr.color = _entityTint.TryGetValue(f.EntityId, out var tintCol) ? tintCol : Color.white;
+            Color baseCol = (_mirrorFighter && f.TeamId == 2) ? new Color(1f, 0.67f, 1f, 1f) : Color.white;
+            if (_entityTint.TryGetValue(f.EntityId, out var tintCol))
+                baseCol *= tintCol;
+            if (_entityGlow.TryGetValue(f.EntityId, out var glowCol))
+            {
+                float pulse = 0.25f + 0.20f * Mathf.Sin(_frameParity * 0.45f);
+                baseCol = Color.Lerp(baseCol, glowCol, pulse);
+            }
+            sr.color = baseCol;
 
             if (_entityShadows.ContainsKey(f.EntityId) && _frameParity % 3 == 0 && sr.sprite != null)
             {
@@ -468,6 +494,15 @@ namespace Bvn.UnityLayer
                     case VisualEventKind.ShadowEnd:
                         _entityShadows.Remove(ev.EntityId);
                         break;
+                    case VisualEventKind.GlowStart:
+                    {
+                        Color gc = new Color(((ev.ColorRgb >> 16) & 0xff) / 255f, ((ev.ColorRgb >> 8) & 0xff) / 255f, (ev.ColorRgb & 0xff) / 255f, 1f);
+                        _entityGlow[ev.EntityId] = gc;
+                        break;
+                    }
+                    case VisualEventKind.GlowEnd:
+                        _entityGlow.Remove(ev.EntityId);
+                        break;
                     case VisualEventKind.Shine:
                         _shineColor = new Color(((ev.ColorRgb >> 16) & 0xff) / 255f, ((ev.ColorRgb >> 8) & 0xff) / 255f, (ev.ColorRgb & 0xff) / 255f, ev.Alpha > 0 ? ev.Alpha : 0.28f);
                         _shineTimer = 8;
@@ -485,6 +520,7 @@ namespace Bvn.UnityLayer
                                 effCat.Clips.TryGetValue(bfDef.ClassName, out var bfClip) &&
                                 bfClip.Frames.Count > 0)
                             {
+                                _cutInFrameClip = bfClip;
                                 _cutInFrameSr.sprite = _loader.GetEffectSprite(bfClip.Frames[0].SpriteIndex);
                                 _cutInFrameSr.gameObject.SetActive(_cutInFrameSr.sprite != null);
                                 _cutInFrameSr.transform.position = new Vector3(camX, camY, 0f);
@@ -496,12 +532,13 @@ namespace Bvn.UnityLayer
                         {
                             _cutInSr.sprite = bsp;
                             _cutInSr.gameObject.SetActive(true);
-                            _cutInSr.transform.position = new Vector3(camX - 100f / zoom, camY + 30f / zoom, 0f);
+                            _cutInSr.transform.position = new Vector3(camX - 380f / zoom, camY + 30f / zoom, 0f);
                             _cutInSr.transform.localScale = Vector3.one * (1f / zoom);
                         }
                         break;
                     case VisualEventKind.BishaEnd:
                         _cutInTimer = 0;
+                        _cutInFrameClip = null;
                         if (!_blackBackPaused) _darkBackdropSr.color = new Color(0f, 0f, 0f, 0f);
                         _cutInSr.gameObject.SetActive(false);
                         if (_cutInFrameSr != null) _cutInFrameSr.gameObject.SetActive(false);
@@ -519,12 +556,29 @@ namespace Bvn.UnityLayer
             if (_cutInTimer > 0)
             {
                 _cutInTimer--;
+                int elapsed = 45 - _cutInTimer;
                 if (_cutInFrameSr != null && _cutInFrameSr.gameObject.activeSelf)
+                {
                     _cutInFrameSr.transform.position = new Vector3(camX, camY, 0f);
+                    if (_cutInFrameClip != null && _cutInFrameClip.Frames.Count > 0)
+                    {
+                        int fi = Mathf.Min(_cutInFrameClip.Frames.Count - 1, elapsed / 2);
+                        var fsp = _loader.GetEffectSprite(_cutInFrameClip.Frames[fi].SpriteIndex);
+                        if (fsp != null) _cutInFrameSr.sprite = fsp;
+                    }
+                }
                 if (_cutInSr.gameObject.activeSelf)
-                    _cutInSr.transform.position = new Vector3(camX - 100f / zoom, camY + 30f / zoom, 0f);
+                {
+                    float tIn = Mathf.Clamp01(elapsed / 10f);
+                    float ease = 1f - (1f - tIn) * (1f - tIn) * (1f - tIn);
+                    float slideOut = elapsed > 36 ? Mathf.Clamp01((elapsed - 36) / 9f) : 0f;
+                    float xOff = Mathf.Lerp(-380f, -70f, ease) + slideOut * 460f;
+                    _cutInSr.transform.position = new Vector3(camX + xOff / zoom, camY + 30f / zoom, 0f);
+                    _cutInSr.transform.localScale = Vector3.one * (1f / zoom);
+                }
                 if (_cutInTimer == 0)
                 {
+                    _cutInFrameClip = null;
                     if (!_blackBackPaused) _darkBackdropSr.color = new Color(0f, 0f, 0f, 0f);
                     _cutInSr.gameObject.SetActive(false);
                     if (_cutInFrameSr != null) _cutInFrameSr.gameObject.SetActive(false);
@@ -548,7 +602,8 @@ namespace Bvn.UnityLayer
         {
             if (ev.Id == "kobg")
             {
-                if (!TrySpawnFlashClip("kobg", new Vector3(camX, camY, 0f), 1, 70, false, 0, out _, uniformScale: 1f / zoom))
+                float koScale = Mathf.Max(1f, (BvnConfig.GameHeight * 1.15f) / 600f) / Mathf.Max(0.25f, zoom);
+                if (!TrySpawnFlashClip("kobg", new Vector3(camX, camY, 0f), 1, 70, false, 0, out _, uniformScale: koScale))
                     SpawnVfxSprite(_sparkSprite, new Vector3(camX, camY, 0f), 18f / zoom, new Color(1f, 0.2f, 0.1f, 0.45f), 16);
                 return;
             }
@@ -802,6 +857,7 @@ namespace Bvn.UnityLayer
                     foreach (var aura in auras.Values) UnityEngine.Object.Destroy(aura.Go);
                 _entityPositions.Remove(id);
                 _entityTint.Remove(id);
+                _entityGlow.Remove(id);
                 _entityShadows.Remove(id);
                 _entitySpecialVfx.Remove(id);
                 _entityBuffAuras.Remove(id);

@@ -47,12 +47,17 @@ namespace Bvn.Core
 
         public int P1Wins;
         public int P2Wins;
+        public List<int> P1WinComicTypes = new List<int>();
+        public List<int> P2WinComicTypes = new List<int>();
         public int P1TeamCursor;
         public int P2TeamCursor;
         public int CurrentRound = 1;
         public int TimeRemainingSec;
         public string BannerMessage;
+        public string BannerCode;
         public int WinnerTeam; // 0 = none/draw, 1 = P1, 2 = P2
+        public bool IsSameFighter { get; private set; }
+        public bool IsSameAssister { get; private set; }
 
         // Training specifics
         public TrainingDummyMode TrainingMode = TrainingDummyMode.Stand;
@@ -156,6 +161,10 @@ namespace Bvn.Core
                 P2.ResetForRound(Map.P2X, Map.P2Y, -1, fullReset);
             }
 
+            IsSameFighter = P1 != null && P2 != null &&
+                            string.Equals(P1.Bundle.Pack, P2.Bundle.Pack, StringComparison.OrdinalIgnoreCase);
+            IsSameAssister = P1?.AssistCatalog != null && P2?.AssistCatalog != null &&
+                             string.Equals(P1.AssistCatalog.Id, P2.AssistCatalog.Id, StringComparison.OrdinalIgnoreCase);
             Camera.FocusTwo(P1, P2);
             Camera.Update(true);
         }
@@ -220,6 +229,10 @@ namespace Bvn.Core
                     else ExtraEnemies.Add(mob);
                 }
             }
+            IsSameFighter = P1 != null && P2 != null &&
+                            string.Equals(P1.Bundle.Pack, P2.Bundle.Pack, StringComparison.OrdinalIgnoreCase);
+            IsSameAssister = P1?.AssistCatalog != null && P2?.AssistCatalog != null &&
+                             string.Equals(P1.AssistCatalog.Id, P2.AssistCatalog.Id, StringComparison.OrdinalIgnoreCase);
             Camera.FocusTwo(P1, P2);
             Camera.Update(true);
         }
@@ -247,16 +260,28 @@ namespace Bvn.Core
                 Phase = MatchPhase.Fighting;
                 AllowLoseHp = true;
                 BannerMessage = null;
+                BannerCode = null;
                 return;
             }
             Phase = MatchPhase.Intro;
             AllowLoseHp = false;
-            _phaseTimer = 110;
-            BannerMessage = CurrentRound == 1 ? $"ROUND {CurrentRound} - READY!" : $"ROUND {CurrentRound}";
             if (CurrentRound == 1)
             {
-                P1?.SayIntro();
-                P2?.SayIntro();
+                _phaseTimer = 210;
+                BannerMessage = null;
+                BannerCode = null;
+                if (P1 != null)
+                {
+                    P1.SayIntro();
+                    Camera.FocusOne(P1);
+                }
+            }
+            else
+            {
+                _phaseTimer = 110;
+                bool isFinal = !GameModeUtil.IsTeamMode(Setup.Mode) && P1Wins == 1 && P2Wins == 1;
+                BannerMessage = isFinal ? "FINAL ROUND" : $"ROUND {CurrentRound}";
+                BannerCode = isFinal ? "final" : $"round_{BvnConfig.ClampI(CurrentRound, 1, 5)}";
             }
         }
 
@@ -264,6 +289,7 @@ namespace Bvn.Core
         {
             if (Phase != MatchPhase.Intro) return;
             _phaseTimer = 1;
+            Camera.FocusTwo(P1, P2);
         }
 
         public void StepSimulation(InputSnapshot p1Input, InputSnapshot p2Input)
@@ -317,12 +343,50 @@ namespace Bvn.Core
             // Intro / RoundEnd / MatchEnd progression
             if (Phase == MatchPhase.Intro)
             {
-                if (_phaseTimer == 35) BannerMessage = "FIGHT!";
+                if (CurrentRound == 1)
+                {
+                    if (_phaseTimer == 150 && P2 != null)
+                    {
+                        P2.SayIntro();
+                        Camera.FocusOne(P2);
+                    }
+                    else if (_phaseTimer == 90)
+                    {
+                        Camera.FocusTwo(P1, P2);
+                        BannerMessage = "ROUND 1";
+                        BannerCode = "round_1";
+                    }
+                    else if (_phaseTimer == 60)
+                    {
+                        BannerMessage = "READY!";
+                        BannerCode = "ready";
+                    }
+                    else if (_phaseTimer == 30)
+                    {
+                        BannerMessage = "FIGHT!";
+                        BannerCode = "fight";
+                    }
+                }
+                else
+                {
+                    if (_phaseTimer == 60)
+                    {
+                        BannerMessage = "READY!";
+                        BannerCode = "ready";
+                    }
+                    else if (_phaseTimer == 30)
+                    {
+                        BannerMessage = "FIGHT!";
+                        BannerCode = "fight";
+                    }
+                }
                 if (--_phaseTimer <= 0)
                 {
                     Phase = MatchPhase.Fighting;
                     AllowLoseHp = true;
                     BannerMessage = null;
+                    BannerCode = null;
+                    Camera.FocusTwo(P1, P2);
                     P1?.Idle();
                     P2?.Idle();
                 }
@@ -751,13 +815,17 @@ namespace Bvn.Core
             if (dead.TeamId == 2)
             {
                 P1Wins++;
+                P1WinComicTypes.Add(P1?.Variant?.ComicType ?? 0);
                 BannerMessage = "K.O.! P1 WINS";
+                BannerCode = "ko";
                 P1?.DoWin();
             }
             else
             {
                 P2Wins++;
+                P2WinComicTypes.Add(P2?.Variant?.ComicType ?? 0);
                 BannerMessage = "K.O.! P2 WINS";
+                BannerCode = "ko";
                 P2?.DoWin();
             }
         }
@@ -779,19 +847,24 @@ namespace Bvn.Core
             if (Math.Abs(p1Pct - p2Pct) < 0.001f)
             {
                 BannerMessage = "TIME OVER - DRAW!";
+                BannerCode = "draw";
             }
             else if (p1Pct > p2Pct)
             {
                 P1Wins++;
+                P1WinComicTypes.Add(P1?.Variant?.ComicType ?? 0);
                 _roundWinner = 1;
                 BannerMessage = "TIME OVER - P1 WINS";
+                BannerCode = "timeover";
                 P1?.DoWin();
             }
             else
             {
                 P2Wins++;
+                P2WinComicTypes.Add(P2?.Variant?.ComicType ?? 0);
                 _roundWinner = 2;
                 BannerMessage = "TIME OVER - P2 WINS";
+                BannerCode = "timeover";
                 P2?.DoWin();
             }
         }
@@ -808,16 +881,21 @@ namespace Bvn.Core
             {
                 if (_roundWinner == 2) P1TeamCursor++;
                 if (_roundWinner == 1) P2TeamCursor++;
-                _p1LastRoundHp = _roundWinner == 1 ? Math.Min(P1.HpMax, P1.Hp + P1.HpMax * 0.15f) : 0f;
-                _p2LastRoundHp = _roundWinner == 2 ? Math.Min(P2.HpMax, P2.Hp + P2.HpMax * 0.15f) : 0f;
+                float timeRate = Setup.Settings.RoundTimeSec <= 0
+                    ? 1f
+                    : BvnConfig.ClampF((float)TimeRemainingSec / Setup.Settings.RoundTimeSec, 0f, 1f);
+                float p1Heal = P1 != null ? Math.Max(P1.HpMax * 0.05f, P1.HpMax * 0.2f * timeRate) : 0f;
+                float p2Heal = P2 != null ? Math.Max(P2.HpMax * 0.05f, P2.HpMax * 0.2f * timeRate) : 0f;
+                _p1LastRoundHp = _roundWinner == 1 ? Math.Min(P1.HpMax, P1.Hp + p1Heal) : 0f;
+                _p2LastRoundHp = _roundWinner == 2 ? Math.Min(P2.HpMax, P2.Hp + p2Heal) : 0f;
 
                 if (P1TeamCursor >= Setup.P1Team.Count)
                 {
-                    Phase = MatchPhase.MatchEnd; WinnerTeam = 2; BannerMessage = "P2 VICTORY!"; return;
+                    Phase = MatchPhase.MatchEnd; WinnerTeam = 2; BannerMessage = "P2 VICTORY!"; BannerCode = "winner"; return;
                 }
                 if (P2TeamCursor >= Setup.P2Team.Count)
                 {
-                    Phase = MatchPhase.MatchEnd; WinnerTeam = 1; BannerMessage = "P1 VICTORY!"; return;
+                    Phase = MatchPhase.MatchEnd; WinnerTeam = 1; BannerMessage = "P1 VICTORY!"; BannerCode = "winner"; return;
                 }
                 CurrentRound++;
                 TimeRemainingSec = Setup.Settings.RoundTimeSec;
@@ -831,6 +909,7 @@ namespace Bvn.Core
                 Phase = MatchPhase.MatchEnd;
                 WinnerTeam = P1Wins >= 2 ? 1 : 2;
                 BannerMessage = WinnerTeam == 1 ? "P1 VICTORY!" : "P2 VICTORY!";
+                BannerCode = "winner";
                 return;
             }
             CurrentRound++;

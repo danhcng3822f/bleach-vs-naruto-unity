@@ -319,6 +319,8 @@ class As3Parser:
             return self.parse_while()
         if tok.kind == 'IDENT' and tok.value == 'switch':
             return self.parse_switch()
+        if tok.kind == 'IDENT' and tok.value == 'try':
+            return self.parse_try()
         if tok.kind == 'IDENT' and tok.value in ('var', 'const'):
             return self.parse_var()
         if tok.kind == 'IDENT' and tok.value == 'return':
@@ -435,6 +437,27 @@ class As3Parser:
         self.match('}')
         return {'type': 'switch', 'expr': expr, 'cases': cases, 'default': default_body}
 
+    def parse_try(self) -> dict[str, Any]:
+        self.consume('try')
+        self.consume('{')
+        body = self.parse_block()
+        self.consume('}')
+        while self.peek().kind == 'IDENT' and self.peek().value == 'catch':
+            self.consume('catch')
+            self.consume('(')
+            while self.peek().value != ')' and self.peek().kind != 'EOF':
+                self.consume()
+            self.consume(')')
+            self.consume('{')
+            self.parse_block()
+            self.consume('}')
+        if self.peek().kind == 'IDENT' and self.peek().value == 'finally':
+            self.consume('finally')
+            self.consume('{')
+            body = body + self.parse_block()
+            self.consume('}')
+        return {'type': 'block', 'body': body}
+
     def parse_var(self) -> dict[str, Any]:
         self.consume()  # var / const
         name = self.consume('IDENT').value
@@ -517,9 +540,13 @@ class As3Parser:
 
     def parse_cmp(self) -> dict[str, Any]:
         left = self.parse_shift()
-        while self.peek().value in ('<', '<=', '>', '>='):
+        while self.peek().value in ('<', '<=', '>', '>=') or (
+            self.peek().kind == 'IDENT' and self.peek().value in ('as', 'is', 'in', 'instanceof')
+        ):
             op = self.consume().value
             right = self.parse_shift()
+            if op == 'as':
+                continue
             left = {'type': 'binop', 'op': op, 'left': left, 'right': right}
         return left
 
@@ -623,7 +650,15 @@ class As3Parser:
             entries: list[tuple[str, dict[str, Any]]] = []
             while self.peek().value != '}' and self.peek().kind != 'EOF':
                 k_tok = self.peek()
-                if k_tok.kind in ('STRING', 'IDENT'):
+                if k_tok.value == '(':
+                    self.consume('(')
+                    inner = self.peek()
+                    if inner.kind in ('STRING', 'IDENT'):
+                        key = str(self.consume().value)
+                    else:
+                        raise SyntaxError(f"Expected object key inside parens, got {inner!r}")
+                    self.consume(')')
+                elif k_tok.kind in ('STRING', 'IDENT'):
                     key = str(self.consume().value)
                 else:
                     raise SyntaxError(f"Expected object key, got {k_tok!r}")
@@ -713,6 +748,7 @@ def parse_main_mc_fighter(src: str) -> dict[int, dict[str, Any]]:
         hits: dict[str, dict[str, Any]] = {}
         bisha_faces: dict[str, str] = {}
         sounds: dict[str, list[str]] = {}
+        extra_stmts: list[dict[str, Any]] = []
 
         def _walk(stmts: list[dict[str, Any]]) -> None:
             for st in stmts:
@@ -736,18 +772,23 @@ def parse_main_mc_fighter(src: str) -> dict[int, dict[str, Any]]:
                         bisha_faces[str(args[0])] = str(args[1])
                     elif leaf in ('defineHurtSound', 'defineHurtFlySound', 'defineDieSound'):
                         sounds[leaf] = [str(a) for a in args if a is not None]
+                    elif leaf not in ('stop', 'initMc') and any(
+                        c in ('$mc_ctrler', '$fighter_ctrler', '$effect_ctrler') for c in chain
+                    ):
+                        extra_stmts.append(st)
                 elif stype == 'if':
                     _walk(st.get('then', []))
                     _walk(st.get('else', []))
 
         _walk(ast)
-        if props or hits or bisha_faces or sounds:
+        if props or hits or bisha_faces or sounds or extra_stmts:
             frames[fnum] = {
                 'frame': fnum,
                 'props': props,
                 'hits': hits,
                 'bishaFaces': bisha_faces,
                 'sounds': sounds,
+                'extraStmts': extra_stmts,
             }
     return frames
 

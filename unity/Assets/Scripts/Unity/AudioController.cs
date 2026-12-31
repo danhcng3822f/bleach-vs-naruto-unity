@@ -16,6 +16,7 @@ namespace Bvn.UnityLayer
         private readonly BvnAssetLoader _loader;
         private readonly Dictionary<string, AudioClip> _synthCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
         private string _currentBgm;
+        private string _pendingLoopBgm;
 
         public float BgmVolume { get; set; } = 0.7f;
         public float SfxVolume { get; set; } = 0.85f;
@@ -42,15 +43,66 @@ namespace Bvn.UnityLayer
             _bgmSource.volume = BgmVolume;
         }
 
-        public void PlayBgm(string bgmUrl)
+        public void PlayBgm(string bgmUrl, bool loop = true)
         {
-            if (string.IsNullOrEmpty(bgmUrl) || _currentBgm == bgmUrl) return;
+            _pendingLoopBgm = null;
+            if (string.IsNullOrEmpty(bgmUrl) || (_currentBgm == bgmUrl && _bgmSource.isPlaying && _bgmSource.loop == loop)) return;
             var clip = _loader.LoadBgm(bgmUrl);
             if (clip == null) return;
             _currentBgm = bgmUrl;
             _bgmSource.clip = clip;
+            _bgmSource.loop = loop;
             _bgmSource.volume = BgmVolume;
             _bgmSource.Play();
+        }
+
+        public void PlayBgmOnceThenLoop(string introBgm, string loopBgm)
+        {
+            var clip = _loader.LoadBgm(introBgm);
+            if (clip == null)
+            {
+                PlayBgm(loopBgm, true);
+                return;
+            }
+            _currentBgm = introBgm;
+            _pendingLoopBgm = loopBgm;
+            _bgmSource.clip = clip;
+            _bgmSource.loop = false;
+            _bgmSource.volume = BgmVolume;
+            _bgmSource.Play();
+        }
+
+        public void StopBgm()
+        {
+            _pendingLoopBgm = null;
+            _currentBgm = null;
+            _bgmSource.Stop();
+        }
+
+        public void Tick()
+        {
+            if (!string.IsNullOrEmpty(_pendingLoopBgm) && !_bgmSource.isPlaying)
+            {
+                string next = _pendingLoopBgm;
+                _pendingLoopBgm = null;
+                PlayBgm(next, true);
+            }
+        }
+
+        public void PlaySmartMatchBgm(MapBundleData map, CatalogVariantEntry p1, CatalogVariantEntry p2)
+        {
+            // Port of Flash SoundCtrl.smartPlayGameBGM: roll fighter BGM rate first, then fall back to stage BGM.
+            int roll = UnityEngine.Random.Range(0, 100);
+            if (p1 != null && !string.IsNullOrEmpty(p1.BgmUrl) && roll < (p1.BgmRate > 0 ? p1.BgmRate : 45))
+            {
+                if (_loader.LoadBgm(p1.BgmUrl) != null) { PlayBgm(p1.BgmUrl); return; }
+            }
+            if (p2 != null && !string.IsNullOrEmpty(p2.BgmUrl) && UnityEngine.Random.Range(0, 100) < (p2.BgmRate > 0 ? p2.BgmRate : 45))
+            {
+                if (_loader.LoadBgm(p2.BgmUrl) != null) { PlayBgm(p2.BgmUrl); return; }
+            }
+            string stageBgm = !string.IsNullOrEmpty(map?.Bgm) ? map.Bgm : "bleach.mp3";
+            PlayBgm(stageBgm);
         }
 
         public void PlayUiMove() => PlayUiClipOrSynth("snd_menu1", "ui_move", 520f, 340f, 0.045f, 0.25f, false);

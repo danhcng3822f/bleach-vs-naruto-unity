@@ -250,8 +250,15 @@ namespace Bvn.Core
                     _hitTargetAction = args.Count > 1 ? Convert.ToString(args[1]) : null;
                     return null;
                 case "justHit": return _justHit;
-                case "getOwner": return Owner;
+                case "getOwner":
+                case "getOwnerTop":
+                    return Owner;
+                case "getTargetState": return Owner != null ? (int)(_engine.GetOpponent(Owner)?.ActionState ?? FighterActionState.Normal) : 0;
+                case "getTargetSP":
+                case "getCurrentTarget":
+                    return Owner != null ? _engine.GetOpponent(Owner) : null;
                 case "addAttacker":
+                case "fire":
                 {
                     if (args.Count > 0)
                     {

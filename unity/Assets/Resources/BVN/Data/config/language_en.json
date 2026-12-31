@@ -1,0 +1,100 @@
+{
+  "txt": {
+    "game_interface": {
+      "team_play": "TEAM PLAY",
+      "team_play_acrade": "ARCADE",
+      "team_play_vs_people": "VS PEOPLE",
+      "team_play_vs_CPU": "VS CPU",
+      "team_play_watch": "WATCH",
+      "single_play": "SINGLE PLAY",
+      "single_play_acrade": "ARCADE",
+      "single_play_vs_people": "VS PEOPLE",
+      "single_play_vs_CPU": "VS CPU",
+      "single_play_watch": "WATCH",
+      "musou_play": "MUSOU",
+      "musou_acrade": "MUSOU",
+      "option": "OPTION",
+      "training": "TRAINING",
+      "how_to_play": "HOW TO PLAY",
+      "credits": "CREDITS",
+      "more_games": "MORE GAMES"
+    },
+    "common": {
+      "press_start": "PRESS ENTER OR CLICK TO START",
+      "continue": "CONTINUE",
+      "move_list": "MOVE LIST",
+      "back": "BACK",
+      "apply": "APPLY",
+      "cancel": "CANCEL",
+      "yes": "YES",
+      "no": "NO",
+      "set_all": "SET ALL",
+      "set_default": "DEFAULT KEYS",
+      "back_title": "TITLE",
+      "reselect": "SELECT CHAR",
+      "retry": "RETRY",
+      "rematch": "REMATCH",
+      "skip": "SKIP"
+    },
+    "select": {
+      "title_fighter": "SELECT FIGHTER",
+      "title_assist": "SELECT ASSIST",
+      "title_map": "SELECT MAP",
+      "order_title": "SELECT ORDER",
+      "confirm_hint": "P1: WASD+J  |  P2: Arrows+Num1  |  Click portrait / Cycle forms",
+      "more_hint": "MORE"
+    },
+    "pause_dialog": {
+      "title": "PAUSE",
+      "game_title": "BACK TO TITLE"
+    },
+    "winner": {
+      "score": "SCORE",
+      "continue_prompt": "CONTINUE?",
+      "game_over": "GAME OVER",
+      "congratulations": "CONGRATULATIONS!"
+    },
+    "set_btn_group": {
+      "p1_key_set": "P1 KEY SET",
+      "p2_key_set": "P2 KEY SET",
+      "com_level": "CPU LEVEL",
+      "com_level_very_easy": "VERY EASY",
+      "com_level_easy": "EASY",
+      "com_level_normal": "NORMAL",
+      "com_level_hard": "HARD",
+      "com_level_very_hard": "VERY HARD",
+      "com_level_hell": "HELL",
+      "operate_mode": "KEY MODE",
+      "operate_normal": "NORMAL",
+      "operate_classic": "CLASSIC",
+      "life": "HP RATE",
+      "time": "ROUND TIME",
+      "time_30": "30 SEC",
+      "time_60": "60 SEC",
+      "time_90": "90 SEC",
+      "time_unlimited": "UNLIMITED",
+      "sound": "SFX VOLUME",
+      "bgm": "BGM VOLUME",
+      "language": "LANGUAGE"
+    },
+    "set_ctrl_btn_ui": {
+      "key_up": "UP",
+      "key_down": "DOWN",
+      "key_left": "LEFT",
+      "key_right": "RIGHT",
+      "key_attack": "ATTACK (J)",
+      "key_jump": "JUMP (K)",
+      "key_dash": "DASH (L)",
+      "key_skill": "SKILL (U)",
+      "key_super_kill": "SUPER (I)",
+      "key_special": "ASSIST (O)",
+      "key_wankai": "BANKAI (J+K)"
+    },
+    "set_btn_dialog": {
+      "push_key": "PRESS ANY KEY FOR [{name}]"
+    },
+    "credits_stage": {
+      "body": "Original Creator: Jian\nPlanning: 5DPLAY Team, L, Diazynez\nProgramming: Nagisa, Diazynez, BearBrine\nArt: 5DPLAY Contributors\nWeb Reference: narutovsbleach.com\nUnity 6 Port: Automated SWF/AS3 Fidelity Pipeline"
+    }
+  }
+}

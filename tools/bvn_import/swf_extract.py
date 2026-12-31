@@ -16,6 +16,7 @@ from pack_atlas import pack_frames_directory
 
 JAVA_BIN = "/home/danhluong/jdk17/bin/java"
 JAVAC_BIN = "/home/danhluong/jdk17/bin/javac"
+JAVA_MEM_FLAG = "-Xmx768m"
 FFDEC_DIR = Path("/home/danhluong/Workspace/DecompilerSWF-Tool/tools/ffdec")
 FFDEC_JAR = FFDEC_DIR / "ffdec.jar"
 
@@ -209,16 +210,24 @@ def ensure_java_compiled(tools_dir: Path) -> str:
     return cp
 
 
-def run_ffdec_cli(args: list[str]) -> None:
-    """Run ffdec.jar CLI suppressing benign stderr noise unless it exits non-zero."""
-    res = subprocess.run(
-        [JAVA_BIN, "-jar", str(FFDEC_JAR), *args],
-        capture_output=True,
+def run_ffdec_cli(args: list[str], timeout_sec: int = 90) -> None:
+    """Run ffdec.jar CLI non-interactively (-onerror ignore, DEVNULL stdin) with a hard SIGKILL timeout."""
+    proc = subprocess.Popen(
+        [JAVA_BIN, JAVA_MEM_FLAG, "-jar", str(FFDEC_JAR), "-onerror", "ignore", *args],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         errors="replace",
     )
-    if res.returncode != 0:
-        raise RuntimeError(f"ffdec {' '.join(args)} failed ({res.returncode}):\n{res.stderr}\n{res.stdout}")
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout_sec)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        raise RuntimeError(f"ffdec timed out after {timeout_sec}s: {' '.join(args)}")
+    if proc.returncode != 0:
+        raise RuntimeError(f"ffdec {' '.join(args)} failed ({proc.returncode}):\n{stderr}\n{stdout}")
 
 
 def _find_as_by_symbol_id(scripts_dir: Path) -> dict[int, Path]:
@@ -327,7 +336,7 @@ def extract_fighter_pack(
 
     inspect_json = pack_cache / "inspect.json"
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--inspect", str(swf_path), str(inspect_json)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--inspect", str(swf_path), str(inspect_json)],
         check=True,
     )
     inspect_data = json.loads(inspect_json.read_text(encoding="utf-8"))
@@ -355,7 +364,7 @@ def extract_fighter_pack(
     )
     bsface_dir = out_pack_dir / "BsFaces"
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--export-bsfaces", str(swf_path), str(bsface_dir)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--export-bsfaces", str(swf_path), str(bsface_dir)],
         check=True,
     )
     bsfaces_list = json.loads((bsface_dir / "bsfaces.json").read_text(encoding="utf-8"))
@@ -365,18 +374,26 @@ def extract_fighter_pack(
             write_texture_meta(bf_path, f"BVN/Fighters/{pack_id}/BsFaces/{bf}.png")
     (bsface_dir / "bsfaces.json").unlink(missing_ok=True)
 
-    # Determine unique mc characterIds needed by variants
+    # Determine unique mc characterIds needed by variants and any extra main_mc form frames
     main_frames = inspect_data["mainMcFrames"]
     mc_ids_needed: list[int] = []
     variant_configs: list[dict[str, Any]] = []
+    frame_forms: dict[str, Any] = {}
 
     for v in meta.get("variants", []):
         vid = v["id"]
         sf = int(v.get("start_frame", 1))
         main_frame_1based = sf + 1
-        frame_entry = next((x for x in main_frames if x["frame"] == main_frame_1based), None)
-        if frame_entry is None or int(frame_entry["mc"]) <= 0:
-            raise RuntimeError(f"Could not find mc placement in main_mc frame {main_frame_1based} for {pack_id}/{vid}")
+        frame_entry = next((x for x in main_frames if x["frame"] == main_frame_1based and int(x["mc"]) > 0), None)
+        if frame_entry is None:
+            # Handle legacy meta.json start_frame mismatches (e.g. byakuya_old lists start_frame=2 on a 2-frame main_mc).
+            valid_frames = [x for x in main_frames if int(x["mc"]) > 0]
+            if valid_frames:
+                frame_entry = valid_frames[-1]
+                main_frame_1based = int(frame_entry["frame"])
+                sf = main_frame_1based - 1
+            else:
+                raise RuntimeError(f"Could not find mc placement in main_mc frame {main_frame_1based} for {pack_id}/{vid}")
         mc_cid = int(frame_entry["mc"])
         if mc_cid not in mc_ids_needed:
             mc_ids_needed.append(mc_cid)
@@ -391,16 +408,36 @@ def extract_fighter_pack(
             "hits": mc_meta.get("hits", {}),
             "bishaFaces": mc_meta.get("bishaFaces", {}),
             "sounds": mc_meta.get("sounds", {}),
+            "extraStmts": mc_meta.get("extraStmts", []),
         })
+
+    for fr in main_frames:
+        fnum = int(fr["frame"])
+        f_mc_cid = int(fr["mc"])
+        if f_mc_cid <= 0:
+            continue
+        if f_mc_cid not in mc_ids_needed:
+            mc_ids_needed.append(f_mc_cid)
+        mc_meta = main_mc_variants.get(fnum, {})
+        frame_forms[str(fnum)] = {
+            "frame": fnum,
+            "mcId": f_mc_cid,
+            "props": mc_meta.get("props", {}),
+            "hits": mc_meta.get("hits", {}),
+            "bishaFaces": mc_meta.get("bishaFaces", {}),
+            "sounds": mc_meta.get("sounds", {}),
+            "extraStmts": mc_meta.get("extraStmts", []),
+        }
 
     # Parse timeline AS3 for each unique mc and gather spawned child names
     mc_scripts: dict[int, dict[int, list[dict[str, Any]]]] = {}
     mc_spawns: dict[int, set[str]] = {}
     for mc_cid in mc_ids_needed:
         as_file = symbol_as.get(mc_cid)
-        if as_file is None:
-            raise FileNotFoundError(f"Missing AS3 script for symbol{mc_cid} in {pack_id}")
-        tl_ast = as3_timeline.parse_sprite_timeline_scripts(as_file.read_text(encoding="utf-8", errors="ignore"))
+        if as_file is not None:
+            tl_ast = as3_timeline.parse_sprite_timeline_scripts(as_file.read_text(encoding="utf-8", errors="ignore"))
+        else:
+            tl_ast = {}
         mc_scripts[mc_cid] = tl_ast
         mc_spawns[mc_cid] = _collect_spawn_names(tl_ast)
 
@@ -419,7 +456,7 @@ def extract_fighter_pack(
     spec1 = pack_cache / "spec_main.txt"
     spec1.write_text("\n".join(spec_lines) + "\n", encoding="utf-8")
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec1)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec1)],
         check=True,
     )
 
@@ -467,7 +504,7 @@ def extract_fighter_pack(
         spec2 = pack_cache / "spec_children.txt"
         spec2.write_text("\n".join(spec2_lines) + "\n", encoding="utf-8")
         subprocess.run(
-            [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec2)],
+            [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec2)],
             check=True,
         )
 
@@ -491,6 +528,7 @@ def extract_fighter_pack(
     fighter_bundle = {
         "pack": pack_id,
         "variants": variant_configs,
+        "frameForms": frame_forms,
         "mcs": mc_bundle,
         "children": children_bundle,
         "soundCids": snd_cid_map,
@@ -524,7 +562,7 @@ def extract_assist_pack(
 
     inspect_json = pack_cache / "inspect.json"
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--inspect", str(swf_path), str(inspect_json)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--inspect", str(swf_path), str(inspect_json)],
         check=True,
     )
     inspect_data = json.loads(inspect_json.read_text(encoding="utf-8"))
@@ -560,7 +598,7 @@ def extract_assist_pack(
     spec1 = pack_cache / "spec_main.txt"
     spec1.write_text("\n".join(spec_lines) + "\n", encoding="utf-8")
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec1)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec1)],
         check=True,
     )
 
@@ -593,7 +631,7 @@ def extract_assist_pack(
         spec2 = pack_cache / "spec_children.txt"
         spec2.write_text("\n".join(spec2_lines) + "\n", encoding="utf-8")
         subprocess.run(
-            [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec2)],
+            [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--extract-sprites", str(swf_path), str(spec2)],
             check=True,
         )
         for ccid, (cname, c_cache) in sorted(child_jobs.items()):
@@ -642,10 +680,53 @@ def extract_map_pack(
         shutil.rmtree(out_map_dir)
     out_map_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        [JAVA_BIN, "-cp", cp, "RenderSwfBatch", "--extract-map", str(swf_path), str(out_map_dir)],
+        [JAVA_BIN, JAVA_MEM_FLAG, "-cp", cp, "RenderSwfBatch", "--extract-map", str(swf_path), str(out_map_dir)],
         check=True,
     )
     map_data = json.loads((out_map_dir / "map.json").read_text(encoding="utf-8"))
+    if not map_data.get("layers"):
+        # Fallback for DoSWF-protected maps (e.g. mountain.swf) whose DefineSprite wrappers fail FFDec tag parsing.
+        import sys
+        tools_root = str(Path(__file__).resolve().parents[1])
+        if tools_root not in sys.path:
+            sys.path.insert(0, tools_root)
+        import swf_decompiler
+        from PIL import Image
+
+        parsed_swf = swf_decompiler.parse_swf(swf_path)
+        tmp_imgs = out_map_dir / "_raw_imgs"
+        swf_decompiler.extract_images(parsed_swf, tmp_imgs)
+        raw_pngs = sorted(tmp_imgs.glob("*.png"), key=lambda p: p.stat().st_size, reverse=True)
+        sized: list[tuple[Path, int, int, bool]] = []
+        for rp in raw_pngs:
+            with Image.open(rp) as im:
+                alpha_min = im.convert("RGBA").getchannel("A").getextrema()[0]
+                sized.append((rp, im.width, im.height, alpha_min < 255))
+        opaque_imgs = [x for x in sized if not x[3]] or sized
+        alpha_imgs = [x for x in sized if x[3]]
+        layers_out: dict[str, dict[str, int]] = {}
+        bottom_y = int(round(float(map_data.get("bottom", 600))))
+        if opaque_imgs:
+            src_bg, bw, bh, _ = max(opaque_imgs, key=lambda x: x[1] * x[2])
+            bg_dst = out_map_dir / "bg.png"
+            if bw > 2000 or bh > 600:
+                with Image.open(src_bg) as im:
+                    scale = max(800.0 / bw, 600.0 / bh)
+                    nw, nh = min(2000, max(800, int(round(bw * scale)))), min(800, max(600, int(round(bh * scale))))
+                    im.resize((nw, nh), Image.Resampling.LANCZOS).save(bg_dst)
+                    bw, bh = nw, nh
+            else:
+                shutil.copy2(src_bg, bg_dst)
+            layers_out["bg"] = {"x": 0, "y": bottom_y - bh, "w": bw, "h": bh}
+        if alpha_imgs:
+            src_map, mw, mh, _ = max(alpha_imgs, key=lambda x: x[1] * x[2])
+            map_dst = out_map_dir / "map.png"
+            shutil.copy2(src_map, map_dst)
+            layers_out["map"] = {"x": 0, "y": bottom_y - mh, "w": mw, "h": mh}
+        if tmp_imgs.exists():
+            shutil.rmtree(tmp_imgs)
+        map_data["layers"] = layers_out
+
     map_data["id"] = meta.get("id", pack_id)
     map_data["bgm"] = meta.get("bgm", "")
     data_path = out_map_dir / "data.json"

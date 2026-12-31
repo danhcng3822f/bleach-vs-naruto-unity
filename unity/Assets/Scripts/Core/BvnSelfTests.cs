@@ -23,6 +23,7 @@ namespace Bvn.Core
             TestGuardAndMeters(failures);
             TestHitWindowsAndWaves(failures);
             TestTeamAndCampaign(failures);
+            TestParityEnhancements(failures);
             return failures;
         }
 
@@ -209,7 +210,7 @@ namespace Bvn.Core
             team.P1.Hp = 450;
             team.P2.Hp = 150;
             Tick(team, 201);
-            Assert(team.P2TeamCursor == 1 && team.P1.Hp == 600, "Timeout did not rotate the loser and preserve winner HP", failures);
+            Assert(team.P2TeamCursor == 1 && team.P1.Hp == 500, "Timeout did not rotate the loser and apply Flash 5%-20% time-based heal", failures);
             team.SkipIntro();
             Tick(team, 1);
             team.P1.LoseHp(1000);
@@ -648,6 +649,62 @@ namespace Bvn.Core
             Assert(ast.CurrentFrame == 2, $"Assister should start at frame 2 matching goFight() (got {ast.CurrentFrame})", failures);
             for (int i = 0; i < 4; i++) ast.RenderAnimate();
             Assert(!ast.Alive, "Assister should finish and despawn at end of timeline", failures);
+        }
+
+        private static void TestParityEnhancements(List<string> failures)
+        {
+            // 1. FrameForms switching (e.g. Byakuya Bankai -> no-sword form 4 -> return form 3)
+            var b = MakeTestBundle(0);
+            var tl4 = new SpriteTimelineData
+            {
+                SpriteId = 1520,
+                FrameCount = 3,
+                Frames =
+                {
+                    new TimelineFrameData { FrameNumber = 1, Labels = { "站立" } },
+                    new TimelineFrameData { FrameNumber = 2 },
+                    new TimelineFrameData { FrameNumber = 3 }
+                }
+            };
+            b.Mcs[1520] = tl4;
+            b.FrameForms[4] = new FighterVariantData { Id = "test_f4", StartFrame = 3, McId = 1520, Speed = 4f };
+            var eng = new MatchEngine(Duel(GameMode.SingleVsPeople, b));
+            Assert(eng.IsSameFighter, "Mirror match should set IsSameFighter", failures);
+            eng.P1.CallMethod("parent.gotoAndStop", new List<object> { 4 });
+            Assert(eng.P1.ActiveMc.SpriteId == 1520 && eng.P1.Speed == 4f, "parent.gotoAndStop(4) did not switch to FrameForms[4]", failures);
+            eng.P1.CallMethod("parent.gotoAndStop", new List<object> { 2 });
+            Assert(eng.P1.ActiveMc.SpriteId == b.Variants[0].McId, "parent.gotoAndStop(2) did not restore base variant MC", failures);
+
+            // 2. New CallMethod APIs (loseEnergy, loseHpPercent, addHpPercent, startGlow/endGlow, setAllAct)
+            eng.SkipIntro();
+            Tick(eng, 1);
+            eng.P1.CallMethod("loseEnergy", new List<object> { 25 });
+            Assert(eng.P1.Energy == 75f, "loseEnergy did not deduct energy", failures);
+            eng.P1.CallMethod("startGlow", new List<object> { 0xFFFF00 });
+            Assert(eng.P1.IsGlowActive && eng.P1.GlowColorRgb == 0xFFFF00, "startGlow did not activate glow", failures);
+            eng.P1.CallMethod("endGlow", new List<object>());
+            Assert(!eng.P1.IsGlowActive, "endGlow did not clear glow", failures);
+            eng.P1.CallMethod("setAllAct", new List<object>());
+            Assert(!string.IsNullOrEmpty(eng.P1.Action.Attack) && !string.IsNullOrEmpty(eng.P1.Action.Bisha), "setAllAct did not unlock actions", failures);
+
+            // 3. GameFlowController Continue / GameOver / Congratulate / Random resolution / SwapTeamOrder
+            var cat = new CatalogData();
+            for (int i = 0; i < 4; i++) cat.Fighters.Add(new CatalogVariantEntry { Id = "f" + i, Pack = "p" + i, ComicType = i % 2, Extracted = true });
+            cat.Assists.Add(new CatalogVariantEntry { Id = "a0", Pack = "a0", ComicType = 0, Extracted = true });
+            cat.Maps.Add(new CatalogMapEntry { Id = "m0", Pack = "m0", Extracted = true });
+            var profile = new SaveProfile();
+            Assert(profile.Language == "en", "Default SaveProfile language should be 'en'", failures);
+            var flow = new GameFlowController(cat, profile);
+            flow.StartModeSelection(GameMode.SingleArcade);
+            flow.EnsureSelectionsFilled();
+            flow.EnterBattle();
+            flow.OnMatchFinished(2);
+            Assert(flow.Screen == GameScreen.Continue && flow.ContinueCountdownSec == 9, "Arcade loss should enter Continue screen", failures);
+            Assert(flow.ContinueFromDefeat() && flow.Screen == GameScreen.Battle, "ContinueFromDefeat should restart battle", failures);
+            flow.GoToCongratulate();
+            Assert(flow.Screen == GameScreen.Congratulate, "GoToCongratulate should transition cleanly", failures);
+            Assert(flow.ResolveRandomFighter("random_bleach")?.ComicType == 0, "random_bleach should resolve to comicType 0", failures);
+            Assert(flow.ResolveRandomFighter("random_naruto")?.ComicType == 1, "random_naruto should resolve to comicType 1", failures);
         }
     }
 }

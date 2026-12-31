@@ -397,6 +397,7 @@ namespace Bvn.Core
         public object ResolveMember(string name)
         {
             if (name == "$attacker_ctrler" || name == "owner_fighter_ctrler" || name == "parent") return this;
+            if (name == "owner_mc_ctrler" || name == "owner") return Owner;
             return null;
         }
 
@@ -418,12 +419,20 @@ namespace Bvn.Core
                     return null;
                 case "stop": Stop(); return null;
                 case "endAct": Hitting = false; IsLooping = false; return null;
-                case "removeSelf": Alive = false; return null;
+                case "removeSelf":
+                case "onRemove":
+                    Alive = false;
+                    return null;
                 case "gotoAndPlay": if (args.Count > 0) GotoAndPlay(Convert.ToString(args[0])); return null;
                 case "gotoAndStop": if (args.Count > 0) GotoAndStop(Convert.ToString(args[0])); return null;
                 case "setHitTarget":
                     _hitTargetChecker = args.Count > 0 ? Convert.ToString(args[0]) : null;
                     _hitTargetAction = args.Count > 1 ? Convert.ToString(args[1]) : null;
+                    return null;
+                case "setTouchFloor":
+                    _hitLabel = args.Count > 0 ? Convert.ToString(args[0]) : _hitLabel;
+                    return null;
+                case "setCrossMap":
                     return null;
                 case "stopFollowTarget":
                     _followTargetX = false;
@@ -442,11 +451,11 @@ namespace Bvn.Core
                 case "justHit": return _justHitEntities.Count > 0;
                 case "getTargetState": return Owner != null ? (int)(_engine.GetOpponent(Owner)?.ActionState ?? FighterActionState.Normal) : 0;
                 case "getTargetSP":
-                {
-                    var opp = Owner != null ? _engine.GetOpponent(Owner) : null;
-                    if (opp == null) return null;
-                    return new Dictionary<string, object> { ["x"] = opp.X, ["y"] = opp.Y };
-                }
+                case "getCurrentTarget":
+                    return Owner != null ? _engine.GetOpponent(Owner) : null;
+                case "getOwner":
+                case "getOwnerTop":
+                    return Owner;
                 case "fire":
                 case "addAttacker":
                 {

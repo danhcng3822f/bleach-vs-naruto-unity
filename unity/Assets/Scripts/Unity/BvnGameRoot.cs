@@ -22,7 +22,10 @@ namespace Bvn.UnityLayer
         public BvnUiManager Ui { get; private set; }
 
         private float _accumulator;
+        private float _logoTimer = 2.2f;
+        private float _continueTickTimer;
         private string _savePath;
+        private GameScreen _lastBgmScreen = (GameScreen)(-1);
 
         private void Awake()
         {
@@ -31,10 +34,6 @@ namespace Bvn.UnityLayer
 
             AssetLoader = new BvnAssetLoader();
             var catalog = AssetLoader.LoadCatalog();
-            var uiStrings = AssetLoader.LoadUiLocale("zh-CN");
-            var missions = AssetLoader.LoadMissions();
-            var musouMissions = AssetLoader.LoadMusouMissions("p1");
-            AssetLoader.LoadEffects();
             SaveProfile profile;
             try
             {
@@ -45,10 +44,15 @@ namespace Bvn.UnityLayer
                 Debug.LogWarning($"Could not load {_savePath}, using defaults. {ex.Message}");
                 profile = new SaveProfile();
             }
+            var uiStrings = AssetLoader.LoadUiLocale(profile.Language);
+            var missions = AssetLoader.LoadMissions();
+            var musouMissions = AssetLoader.LoadMusouMissions("p1");
+            AssetLoader.LoadEffects();
 
             Audio = new AudioController(transform, AssetLoader);
             Audio.ApplyVolumes(profile.BgmVolume, profile.SfxVolume);
             InputDriver = new InputDriver();
+            InputDriver.ApplyBindings(profile);
 
             var cam = Camera.main ?? FindFirstObjectByType<Camera>();
             if (cam == null)
@@ -61,7 +65,9 @@ namespace Bvn.UnityLayer
             Flow = new GameFlowController(catalog, profile, uiStrings, missions, musouMissions);
             Ui = new BvnUiManager(this, AssetLoader, Audio);
 
-            Audio.PlayBgm("op.mp3");
+            Flow.GoToLogo();
+            _logoTimer = 2.2f;
+            SyncScreenBgm(Flow.Screen);
             Ui.SyncScreen(Flow, null);
         }
 
@@ -84,12 +90,53 @@ namespace Bvn.UnityLayer
 
         private void Update()
         {
-            if (Flow.Screen != GameScreen.Battle && Flow.Screen != GameScreen.Title && Input.GetKeyDown(KeyCode.Escape))
+            Audio?.Tick();
+
+            if (Flow.Screen == GameScreen.Logo)
             {
+                _logoTimer -= Time.unscaledDeltaTime;
+                if (_logoTimer <= 0f || Input.anyKeyDown || Input.GetMouseButtonDown(0))
+                {
+                    Flow.GoToTitle();
+                    SyncScreenBgm(Flow.Screen);
+                    Ui.SyncScreen(Flow, null);
+                }
+                return;
+            }
+
+            if (Flow.Screen == GameScreen.Continue)
+            {
+                _continueTickTimer += Time.unscaledDeltaTime;
+                if (_continueTickTimer >= 1f)
+                {
+                    _continueTickTimer = 0f;
+                    Flow.ContinueCountdownSec = Mathf.Max(0, Flow.ContinueCountdownSec - 1);
+                    if (Flow.ContinueCountdownSec == 0)
+                    {
+                        Flow.GoToGameOver();
+                        Audio.StopBgm();
+                        Audio.ConsumeAudioEvents(new List<AudioEvent> { new AudioEvent { PackKind = "Ui", ClipName = "snd_gameover" } });
+                    }
+                }
+            }
+
+            if (Flow.Screen != GameScreen.Battle && Flow.Screen != GameScreen.Title &&
+                Flow.Screen != GameScreen.GameOver && Flow.Screen != GameScreen.Congratulate &&
+                Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (Flow.Screen == GameScreen.Settings && Ui.IsRebindingKey)
+                {
+                    Audio.PlayUiBack();
+                    Ui.CancelKeyRebind();
+                    Ui.SyncScreen(Flow, Engine);
+                    return;
+                }
                 Audio.PlayUiBack();
                 if (Flow.Screen == GameScreen.Select) Flow.GoToModeSelect();
-                else if (Flow.Screen == GameScreen.Victory) ExitBattleToMenu();
+                else if (Flow.Screen == GameScreen.Loading) Flow.StartModeSelection(Flow.SelectedMode);
+                else if (Flow.Screen == GameScreen.Victory || Flow.Screen == GameScreen.Continue) ExitBattleToMenu();
                 else Flow.GoToTitle();
+                SyncScreenBgm(Flow.Screen);
                 Ui.SyncScreen(Flow, Engine);
                 return;
             }
@@ -135,12 +182,90 @@ namespace Bvn.UnityLayer
                             SaveSettings();
                         Stage.ClearStage();
                         InputDriver.ClearTouch();
-                        Audio.PlayBgm("win.mp3");
+                        _continueTickTimer = 0f;
+                        SyncScreenBgm(Flow.Screen);
                     }
                 }
             }
 
+            if (_lastBgmScreen != Flow.Screen && Flow.Screen != GameScreen.Battle)
+                SyncScreenBgm(Flow.Screen);
+
             Ui.SyncScreen(Flow, Engine);
+        }
+
+        public void SyncScreenBgm(GameScreen screen)
+        {
+            if (screen == GameScreen.Battle) { _lastBgmScreen = screen; return; }
+            _lastBgmScreen = screen;
+            switch (screen)
+            {
+                case GameScreen.Logo:
+                case GameScreen.Title:
+                case GameScreen.ModeSelect:
+                    Audio.PlayBgm("op.mp3");
+                    break;
+                case GameScreen.Select:
+                    Audio.PlayBgm("select.mp3");
+                    break;
+                case GameScreen.Loading:
+                    Audio.PlayBgm("loading.mp3");
+                    break;
+                case GameScreen.Victory:
+                    Audio.PlayBgmOnceThenLoop("win.mp3", "winloop.mp3");
+                    break;
+                case GameScreen.Continue:
+                    Audio.PlayBgm("continue.mp3");
+                    break;
+                case GameScreen.Congratulate:
+                    Audio.PlayBgm("congratulation.mp3");
+                    break;
+                case GameScreen.Settings:
+                case GameScreen.HowToPlay:
+                case GameScreen.Credits:
+                case GameScreen.MoveList:
+                    Audio.PlayBgm("back.mp3");
+                    break;
+            }
+        }
+
+        public void StartLoadingFromFlow()
+        {
+            Flow.GoToLoading();
+            SyncScreenBgm(Flow.Screen);
+            Ui.SyncScreen(Flow, null);
+        }
+
+        public void ReloadLocale()
+        {
+            var next = AssetLoader.LoadUiLocale(Flow.Profile.Language);
+            Flow.LocalizedUi.Clear();
+            foreach (var kv in next) Flow.LocalizedUi[kv.Key] = kv.Value;
+        }
+
+        public void ProceedAfterVictory()
+        {
+            if (Flow.CanContinue && Flow.AdvanceStage())
+            {
+                StartLoadingFromFlow();
+                return;
+            }
+            if ((GameModeUtil.IsArcade(Flow.SelectedMode) || Flow.SelectedMode == GameMode.MusouArcade) && Flow.LastWinnerTeam == 1)
+            {
+                Flow.GoToCongratulate();
+                SyncScreenBgm(Flow.Screen);
+                Ui.SyncScreen(Flow, null);
+                return;
+            }
+            ExitBattleToMenu();
+        }
+
+        public void RetryFromContinue()
+        {
+            if (Flow.ContinueFromDefeat())
+            {
+                StartBattleFromFlow();
+            }
         }
 
         public void StartBattleFromFlow()
@@ -210,9 +335,11 @@ namespace Bvn.UnityLayer
             _accumulator = 0f;
             Stage.BuildStage(Engine);
             Flow.EnterBattle();
+            _lastBgmScreen = GameScreen.Battle;
 
-            string stageBgm = !string.IsNullOrEmpty(map?.Bgm) ? map.Bgm : "bleach.mp3";
-            Audio.PlayBgm(stageBgm);
+            var p1Entry = Flow.P1FighterPicks.Count > 0 ? Flow.P1FighterPicks[0] : null;
+            var p2Entry = Flow.P2FighterPicks.Count > 0 ? Flow.P2FighterPicks[0] : null;
+            Audio.PlaySmartMatchBgm(map, p1Entry, p2Entry);
             Ui.SetPaused(false);
             Ui.SyncScreen(Flow, Engine);
         }
@@ -223,13 +350,15 @@ namespace Bvn.UnityLayer
             Engine = null;
             InputDriver.ClearTouch();
             Flow.GoToTitle();
-            Audio.PlayBgm("op.mp3");
+            SyncScreenBgm(Flow.Screen);
             Ui.SyncScreen(Flow, null);
         }
 
         public void SaveSettings()
         {
             Audio.ApplyVolumes(Flow.Profile.BgmVolume, Flow.Profile.SfxVolume);
+            InputDriver?.ApplyBindings(Flow.Profile);
+            ReloadLocale();
             try { File.WriteAllText(_savePath, Flow.Profile.ToJson()); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -263,12 +263,14 @@ namespace Bvn.Core
         public List<string> HurtSounds = new List<string>();
         public List<string> HurtFlySounds = new List<string>();
         public List<string> DieSounds = new List<string>();
+        public List<object> ExtraStmts = new List<object>();
     }
 
     public sealed class FighterBundleData
     {
         public string Pack;
         public List<FighterVariantData> Variants = new List<FighterVariantData>();
+        public Dictionary<int, FighterVariantData> FrameForms = new Dictionary<int, FighterVariantData>();
         public Dictionary<int, SpriteTimelineData> Mcs = new Dictionary<int, SpriteTimelineData>();
         public Dictionary<int, SpriteTimelineData> Children = new Dictionary<int, SpriteTimelineData>();
         public Dictionary<int, string> SoundCids = new Dictionary<int, string>();
@@ -329,7 +331,50 @@ namespace Bvn.Core
                         AddSoundList(snds, "defineHurtFlySound", v.HurtFlySounds);
                         AddSoundList(snds, "defineDieSound", v.DieSounds);
                     }
+                    var extra = JsonMini.GetList(vd, "extraStmts");
+                    if (extra != null) v.ExtraStmts = extra;
                     b.Variants.Add(v);
+                }
+            }
+            var fforms = JsonMini.GetDict(d, "frameForms");
+            if (fforms != null)
+            {
+                foreach (var kv in fforms)
+                {
+                    if (!int.TryParse(kv.Key, out int fn) || !(kv.Value is Dictionary<string, object> fd)) continue;
+                    var fv = new FighterVariantData
+                    {
+                        Id = $"{b.Pack}_f{fn}",
+                        StartFrame = fn - 1,
+                        McId = JsonMini.GetInt(fd, "mcId")
+                    };
+                    var props = JsonMini.GetDict(fd, "props");
+                    if (props != null)
+                    {
+                        fv.Speed = JsonMini.GetFloat(props, "speed", 6f);
+                        fv.JumpPower = JsonMini.GetFloat(props, "jumpPower", 15f);
+                        fv.Heavy = JsonMini.GetFloat(props, "heavy", 2f);
+                        fv.DefenseType = (FighterDefenseType)JsonMini.GetInt(props, "defenseType", 1);
+                    }
+                    var hits = JsonMini.GetDict(fd, "hits");
+                    if (hits != null)
+                        foreach (var hkv in hits)
+                            if (hkv.Value is Dictionary<string, object> hd)
+                                fv.Hits[hkv.Key] = HitVo.FromDict(hkv.Key, hd);
+                    var bfs = JsonMini.GetDict(fd, "bishaFaces");
+                    if (bfs != null)
+                        foreach (var bkv in bfs)
+                            fv.BishaFaces[bkv.Key] = Convert.ToString(bkv.Value) ?? "";
+                    var snds = JsonMini.GetDict(fd, "sounds");
+                    if (snds != null)
+                    {
+                        AddSoundList(snds, "defineHurtSound", fv.HurtSounds);
+                        AddSoundList(snds, "defineHurtFlySound", fv.HurtFlySounds);
+                        AddSoundList(snds, "defineDieSound", fv.DieSounds);
+                    }
+                    var extra = JsonMini.GetList(fd, "extraStmts");
+                    if (extra != null) fv.ExtraStmts = extra;
+                    b.FrameForms[fn] = fv;
                 }
             }
             var mcs = JsonMini.GetDict(d, "mcs");
@@ -413,6 +458,19 @@ namespace Bvn.Core
                 foreach (var kv in ch)
                     if (int.TryParse(kv.Key, out int cid) && kv.Value is Dictionary<string, object> cd)
                         b.Children[cid] = SpriteTimelineData.FromDict(cd);
+            }
+            var asc = JsonMini.GetDict(d, "soundCids");
+            if (asc != null)
+            {
+                foreach (var kv in asc)
+                    if (int.TryParse(kv.Key, out int cid))
+                        b.SoundCids[cid] = Convert.ToString(kv.Value) ?? "";
+            }
+            var ass = JsonMini.GetDict(d, "soundSymbols");
+            if (ass != null)
+            {
+                foreach (var kv in ass)
+                    b.SoundSymbols[kv.Key] = Convert.ToString(kv.Value) ?? "";
             }
             return b;
         }
@@ -511,13 +569,30 @@ namespace Bvn.Core
         public string Id;
         public string Pack;
         public string Name;
+        public string NameEn;
         public List<string> Says = new List<string>();
+        public List<string> SaysEn = new List<string>();
         public int ComicType;
         public int StartFrame;
         public Dictionary<string, string> Faces = new Dictionary<string, string>(StringComparer.Ordinal);
         public string BgmUrl;
         public int BgmRate;
+        public bool HasSwf = true;
         public bool Extracted;
+
+        public string GetDisplayName(string language)
+        {
+            if (string.Equals(language, "zh-CN", StringComparison.OrdinalIgnoreCase))
+                return !string.IsNullOrEmpty(Name) ? Name : (!string.IsNullOrEmpty(NameEn) ? NameEn : Id);
+            return !string.IsNullOrEmpty(NameEn) ? NameEn : (!string.IsNullOrEmpty(Name) ? Name : Id);
+        }
+
+        public List<string> GetSays(string language)
+        {
+            if (string.Equals(language, "zh-CN", StringComparison.OrdinalIgnoreCase))
+                return Says.Count > 0 ? Says : SaysEn;
+            return SaysEn.Count > 0 ? SaysEn : Says;
+        }
     }
 
     public sealed class CatalogMapEntry
@@ -525,8 +600,17 @@ namespace Bvn.Core
         public string Pack;
         public string Id;
         public string Name;
+        public string NameEn;
         public string Bgm;
+        public bool HasSwf = true;
         public bool Extracted;
+
+        public string GetDisplayName(string language)
+        {
+            if (string.Equals(language, "zh-CN", StringComparison.OrdinalIgnoreCase))
+                return !string.IsNullOrEmpty(Name) ? Name : (!string.IsNullOrEmpty(NameEn) ? NameEn : Id);
+            return !string.IsNullOrEmpty(NameEn) ? NameEn : (!string.IsNullOrEmpty(Name) ? Name : Id);
+        }
     }
 
     public sealed class CatalogData
@@ -555,7 +639,9 @@ namespace Bvn.Core
                         Pack = JsonMini.GetString(md, "pack"),
                         Id = JsonMini.GetString(md, "id"),
                         Name = JsonMini.GetString(md, "name"),
+                        NameEn = JsonMini.GetString(md, "nameEn"),
                         Bgm = JsonMini.GetString(md, "bgm"),
+                        HasSwf = JsonMini.GetBool(md, "hasSwf", true),
                         Extracted = JsonMini.GetBool(md, "extracted")
                     };
                     cat.Maps.Add(me);
@@ -576,6 +662,7 @@ namespace Bvn.Core
             {
                 if (!(po is Dictionary<string, object> pd)) continue;
                 bool extracted = JsonMini.GetBool(pd, "extracted");
+                bool hasSwf = JsonMini.GetBool(pd, "hasSwf", true);
                 string pack = JsonMini.GetString(pd, "pack");
                 var vars = JsonMini.GetList(pd, "variants");
                 if (vars == null) continue;
@@ -587,13 +674,18 @@ namespace Bvn.Core
                         Id = JsonMini.GetString(vd, "id"),
                         Pack = pack,
                         Name = JsonMini.GetString(vd, "name"),
+                        NameEn = JsonMini.GetString(vd, "nameEn"),
                         ComicType = JsonMini.GetInt(vd, "comicType"),
                         StartFrame = JsonMini.GetInt(vd, "startFrame"),
+                        HasSwf = hasSwf,
                         Extracted = extracted
                     };
                     var says = JsonMini.GetList(vd, "says");
                     if (says != null)
                         foreach (var s in says) ve.Says.Add(Convert.ToString(s) ?? "");
+                    var saysEn = JsonMini.GetList(vd, "saysEn");
+                    if (saysEn != null)
+                        foreach (var s in saysEn) ve.SaysEn.Add(Convert.ToString(s) ?? "");
                     var faces = JsonMini.GetDict(vd, "faces");
                     if (faces != null)
                         foreach (var kv in faces) ve.Faces[kv.Key] = Convert.ToString(kv.Value) ?? "";
@@ -627,7 +719,9 @@ namespace Bvn.Core
         BuffAuraStart,
         BuffAuraEnd,
         BlackBackPause,
-        BlackBackResume
+        BlackBackResume,
+        GlowStart,
+        GlowEnd
     }
 
     public struct VisualEvent

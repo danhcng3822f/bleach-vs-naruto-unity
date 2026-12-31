@@ -17,6 +17,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+import localization_en
 import swf_extract
 
 
@@ -49,6 +50,10 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             dst = out_cfg / f"language_{lp.name}"
             _copy_if_different(lp, dst)
             swf_extract.write_text_asset_meta(dst, f"BVN/Data/config/{dst.name}")
+
+    en_lang_path = out_cfg / "language_en.json"
+    if en_lang_path.exists():
+        swf_extract.write_text_asset_meta(en_lang_path, "BVN/Data/config/language_en.json")
 
     musou_dir = upstream_cfg / "musou/map1"
     if musou_dir.exists():
@@ -107,6 +112,10 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             continue
         available_fighters.add(pack_id)
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        swf_rel = meta.get("file") or ""
+        has_swf = bool(swf_rel) and (pdir / swf_rel).exists()
+        if not has_swf:
+            available_fighters.discard(pack_id)
         face_rel = meta.get("path", {}).get("face", "face/")
         face_dir = pdir / face_rel
         dst_face_dir = unity_res / "Faces/Fighters" / pack_id
@@ -123,12 +132,16 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
         variants_out: list[dict[str, Any]] = []
         for v in meta.get("variants", []):
             vid = v["id"]
+            zh_name = names.get(vid, vid)
+            comic_t = int(v.get("comic_type", 0))
             variants_out.append({
                 "id": vid,
                 "pack": pack_id,
-                "name": names.get(vid, vid),
+                "name": zh_name,
+                "nameEn": localization_en.FIGHTER_NAMES_EN.get(vid, zh_name),
                 "says": says.get(vid, []),
-                "comicType": int(v.get("comic_type", 0)),
+                "saysEn": localization_en.DEFAULT_WIN_QUOTES_EN.get(comic_t, []),
+                "comicType": comic_t,
                 "startFrame": int(v.get("start_frame", 1)),
                 "faces": v.get("faces", {}),
                 "bgm": v.get("bgm", {}),
@@ -136,7 +149,8 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             })
         fighter_packs.append({
             "pack": pack_id,
-            "file": meta.get("file", f"{pack_id}.swf"),
+            "file": meta.get("file") or "",
+            "hasSwf": has_swf,
             "extracted": (unity_res / "Fighters" / pack_id / "data.json").exists(),
             "variants": variants_out,
         })
@@ -148,6 +162,10 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             continue
         available_assists.add(pack_id)
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        swf_rel = meta.get("file") or ""
+        has_swf = bool(swf_rel) and (pdir / swf_rel).exists()
+        if not has_swf:
+            available_assists.discard(pack_id)
         face_rel = meta.get("path", {}).get("face", "face/")
         face_dir = pdir / face_rel
         dst_face_dir = unity_res / "Faces/Assists" / pack_id
@@ -163,17 +181,20 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
         variants_out = []
         for v in meta.get("variants", []):
             vid = v["id"]
+            zh_name = names.get(vid, vid)
             variants_out.append({
                 "id": vid,
                 "pack": pack_id,
-                "name": names.get(vid, vid),
+                "name": zh_name,
+                "nameEn": localization_en.ASSIST_NAMES_EN.get(vid, zh_name),
                 "comicType": int(v.get("comic_type", 0)),
                 "faces": v.get("faces", {}),
                 "hasWarning": bool(v.get("hasWarning", False)),
             })
         assist_packs.append({
             "pack": pack_id,
-            "file": meta.get("file", f"{pack_id}.swf"),
+            "file": meta.get("file") or "",
+            "hasSwf": has_swf,
             "extracted": (unity_res / "Assists" / pack_id / "data.json").exists(),
             "variants": variants_out,
         })
@@ -185,6 +206,10 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             continue
         available_maps.add(pack_id)
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        swf_rel = meta.get("file") or ""
+        has_swf = bool(swf_rel) and (pdir / swf_rel).exists()
+        if not has_swf:
+            available_maps.discard(pack_id)
         img_name = meta.get("img", f"{pack_id}.png")
         img_src = pdir / img_name
         if img_src.exists():
@@ -192,11 +217,15 @@ def import_lightweight_assets(root: Path) -> tuple[dict[str, Any], set[str], set
             _copy_if_different(img_src, dst_prev)
             swf_extract.write_texture_meta(dst_prev, f"BVN/Maps/Previews/{pack_id}.png")
         zh = meta.get("language", {}).get("zh-CN", {})
+        mid = meta.get("id", pack_id)
+        zh_name = zh.get("name", pack_id)
         map_packs.append({
             "pack": pack_id,
-            "id": meta.get("id", pack_id),
-            "name": zh.get("name", pack_id),
-            "file": meta.get("file", f"{pack_id}.swf"),
+            "id": mid,
+            "name": zh_name,
+            "nameEn": localization_en.MAP_NAMES_EN.get(pack_id, localization_en.MAP_NAMES_EN.get(mid, zh_name)),
+            "file": meta.get("file") or "",
+            "hasSwf": has_swf,
             "bgm": meta.get("bgm", ""),
             "extracted": (unity_res / "Maps" / pack_id / "data.json").exists(),
         })
@@ -229,9 +258,10 @@ def main() -> None:
     parser.add_argument("--fighters", nargs="*", help="Fighter pack IDs to extract (defaults to curated starter roster).")
     parser.add_argument("--assists", nargs="*", help="Assist pack IDs to extract (defaults to curated starter roster).")
     parser.add_argument("--maps", nargs="*", help="Map pack IDs to extract (defaults to curated starter roster).")
-    parser.add_argument("--all", action="store_true", help="Extract every fighter, assist, and map pack in packs.json.")
+    parser.add_argument("--all", action="store_true", help="Extract every fighter, assist, and map pack with an SWF in packs.json.")
     parser.add_argument("--force", action="store_true", help="Re-extract even if output data.json already exists.")
     parser.add_argument("--skip-fx-ui", action="store_true", help="Skip extracting effect.swf and Flash UI SWF skins.")
+    parser.add_argument("--workers", type=int, default=2, help="Parallel worker count for SWF extraction (default 2).")
     parser.add_argument("--effect-swf", type=Path, default=None, help="Optional path to effect.swf.")
     parser.add_argument("--ui-bin-dir", type=Path, default=None, help="Optional path to extracted UI SWF directory.")
     parser.add_argument("--ui-sounds-dir", type=Path, default=None, help="Optional path to UI/KO MP3 sounds directory.")
@@ -256,32 +286,60 @@ def main() -> None:
 
     cp = swf_extract.ensure_java_compiled(tools_dir)
 
+    from concurrent.futures import ThreadPoolExecutor
+
+    workers = max(1, min(4, int(args.workers)))
+    jobs_f: list[str] = []
     for fid in req_f:
         if fid not in avail_f:
-            raise ValueError(f"Unknown fighter pack: {fid}")
+            raise ValueError(f"Unknown or non-SWF fighter pack: {fid}")
         if not args.force and (unity_res / "Fighters" / fid / "data.json").exists():
-            print(f"[skip fighter] {fid}")
-            continue
-        res = swf_extract.extract_fighter_pack(fid, tag_assets / "packs/fighters" / fid, unity_res, cache_root, cp)
-        print(f"[fighter] {fid}: variants={res['variants']} mcs={res['mcs']} children={res['children']} sounds={res['sounds']}")
+            print(f"[skip fighter] {fid}", flush=True)
+        else:
+            jobs_f.append(fid)
 
+    jobs_a: list[str] = []
     for aid in req_a:
         if aid not in avail_a:
-            raise ValueError(f"Unknown assist pack: {aid}")
+            raise ValueError(f"Unknown or non-SWF assist pack: {aid}")
         if not args.force and (unity_res / "Assists" / aid / "data.json").exists():
-            print(f"[skip assist] {aid}")
-            continue
-        res = swf_extract.extract_assist_pack(aid, tag_assets / "packs/assists" / aid, unity_res, cache_root, cp)
-        print(f"[assist] {aid}: children={res['children']} sounds={res['sounds']}")
+            print(f"[skip assist] {aid}", flush=True)
+        else:
+            jobs_a.append(aid)
 
+    jobs_m: list[str] = []
     for mid in req_m:
         if mid not in avail_m:
-            raise ValueError(f"Unknown map pack: {mid}")
+            raise ValueError(f"Unknown or non-SWF map pack: {mid}")
         if not args.force and (unity_res / "Maps" / mid / "data.json").exists():
-            print(f"[skip map] {mid}")
-            continue
+            print(f"[skip map] {mid}", flush=True)
+        else:
+            jobs_m.append(mid)
+
+    def _run_f(fid: str) -> None:
+        res = swf_extract.extract_fighter_pack(fid, tag_assets / "packs/fighters" / fid, unity_res, cache_root, cp)
+        print(f"[fighter] {fid}: variants={res['variants']} mcs={res['mcs']} children={res['children']} sounds={res['sounds']}", flush=True)
+
+    def _run_a(aid: str) -> None:
+        res = swf_extract.extract_assist_pack(aid, tag_assets / "packs/assists" / aid, unity_res, cache_root, cp)
+        print(f"[assist] {aid}: children={res['children']} sounds={res['sounds']}", flush=True)
+
+    def _run_m(mid: str) -> None:
         res = swf_extract.extract_map_pack(mid, tag_assets / "packs/maps" / mid, unity_res, cp)
-        print(f"[map] {mid}: layers={res['layers']} floors={res['floors']}")
+        print(f"[map] {mid}: layers={res['layers']} floors={res['floors']}", flush=True)
+
+    errors: list[tuple[str, str]] = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        named_futs = [(f"fighter:{fid}", pool.submit(_run_f, fid)) for fid in jobs_f]
+        named_futs += [(f"assist:{aid}", pool.submit(_run_a, aid)) for aid in jobs_a]
+        named_futs += [(f"map:{mid}", pool.submit(_run_m, mid)) for mid in jobs_m]
+        for label, fut in named_futs:
+            try:
+                fut.result()
+            except Exception as exc:
+                msg = f"{type(exc).__name__}: {exc}"
+                print(f"[ERROR {label}] {msg}", flush=True)
+                errors.append((label, msg))
 
     if not args.skip_fx_ui:
         import extract_effects_and_ui
@@ -298,6 +356,11 @@ def main() -> None:
 
     write_catalog(root, catalog)
     print(f"Catalog updated: fighters={len(catalog['fighters'])}, assists={len(catalog['assists'])}, maps={len(catalog['maps'])}")
+    if errors:
+        print(f"Completed with {len(errors)} error(s):", flush=True)
+        for label, msg in errors:
+            print(f"  - {label}: {msg}", flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

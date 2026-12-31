@@ -113,6 +113,9 @@ namespace Bvn.Core
         public int GhostStepType => _ghostStepType;
         public bool IsExplodeActive => _explodeHitFrames > 0;
         public bool IsHurtBreakHit => _hurtBreakHit;
+        public bool IsGlowActive { get; private set; }
+        public int GlowColorRgb { get; private set; } = 0xFFFFFF;
+        public int ActiveFormFrame { get; private set; } = 2;
 
         // Hit tracking for justHit / targetInRange
         private readonly HashSet<string> _justHitIds = new HashSet<string>(StringComparer.Ordinal);
@@ -154,16 +157,33 @@ namespace Bvn.Core
 
         public void ApplyVariant(FighterVariantData v)
         {
+            ApplyForm(v, isInitialVariant: true);
+        }
+
+        private void ApplyForm(FighterVariantData v, bool isInitialVariant)
+        {
             if (v == null) return;
-            Variant = v;
-            VariantId = v.Id;
-            Speed = v.Speed;
-            JumpPower = v.JumpPower;
-            Heavy = v.Heavy;
+            if (isInitialVariant)
+            {
+                Variant = v;
+                VariantId = v.Id;
+            }
+            else if (v.BishaFaces.Count > 0)
+            {
+                foreach (var kv in v.BishaFaces)
+                    if (Variant != null && !Variant.BishaFaces.ContainsKey(kv.Key))
+                        Variant.BishaFaces[kv.Key] = kv.Value;
+            }
+            ActiveFormFrame = v.StartFrame + 1;
+            if (v.Speed > 0f) Speed = v.Speed;
+            if (v.JumpPower > 0f) JumpPower = v.JumpPower;
+            if (v.Heavy > 0f) Heavy = v.Heavy;
             DefenseType = v.DefenseType;
-            HitModel = new HitModel(v.Hits);
+            if (v.Hits.Count > 0) HitModel = new HitModel(v.Hits);
             if (Bundle.Mcs.TryGetValue(v.McId, out var tl))
                 ActiveMc = tl;
+            if (v.ExtraStmts != null && v.ExtraStmts.Count > 0)
+                _vm.Execute(v.ExtraStmts, this);
         }
 
         public TimelineFrameData GetCurrentFrameData()
@@ -1604,6 +1624,26 @@ namespace Bvn.Core
                     return Visible;
                 case "energy":
                     return Energy;
+                case "energyOverLoad":
+                    return EnergyOverLoad;
+                case "hp":
+                    return Hp;
+                case "hpMax":
+                    return HpMax;
+                case "qi":
+                    return Qi;
+                case "x":
+                    return X;
+                case "y":
+                    return Y;
+                case "direct":
+                    return Direct;
+                case "isInAir":
+                    return IsInAir;
+                case "isAllowBeHit":
+                    return IsAllowBeHit;
+                case "beHit":
+                    return Action.IsHurting;
                 case "speed":
                     return Speed;
                 case "jumpPower":
@@ -1713,10 +1753,77 @@ namespace Bvn.Core
                 case "setAttackAIR": Action.AttackAir = S(0, FighterSpecialFrame.JumpAttack); return null;
                 case "setSkillAIR": Action.SkillAir = S(0, FighterSpecialFrame.JumpSkill); return null;
                 case "setBishaAIR": Action.BishaAir = S(0, FighterSpecialFrame.BishaAir); return null;
+                case "setMove":
+                case "setMoveLeft":
+                case "setMoveRight":
+                    Action.IsMoving = true;
+                    return null;
+                case "setDefense":
+                    Action.IsDefensing = true;
+                    return null;
+                case "setJumpDown":
+                    if (IsInAir) _dropFloorIgnoreFrames = Math.Max(_dropFloorIgnoreFrames, 12);
+                    return null;
+                case "setCatch1":
+                    Action.Catch1 = S(0, FighterSpecialFrame.Catch1);
+                    return null;
+                case "setCatch2":
+                    Action.Catch2 = S(0, FighterSpecialFrame.Catch2);
+                    return null;
+                case "setAllAct":
+                    Action.Attack = FighterSpecialFrame.Attack1;
+                    Action.Skill1 = FighterSpecialFrame.Skill1;
+                    Action.Skill2 = FighterSpecialFrame.Skill2;
+                    Action.Zhao1 = FighterSpecialFrame.Zhao1;
+                    Action.Zhao2 = FighterSpecialFrame.Zhao2;
+                    Action.Zhao3 = FighterSpecialFrame.Zhao3;
+                    Action.Dash = FighterSpecialFrame.Dash;
+                    Action.Jump = FighterSpecialFrame.Jump;
+                    Action.Bisha = FighterSpecialFrame.Bisha;
+                    Action.BishaUp = FighterSpecialFrame.BishaUp;
+                    Action.BishaSuper = FighterSpecialFrame.BishaSuper;
+                    Action.Catch1 = FighterSpecialFrame.Catch1;
+                    Action.Catch2 = FighterSpecialFrame.Catch2;
+                    if (HasFrame(FighterSpecialFrame.Bankai)) Action.WaiKai = FighterSpecialFrame.Bankai;
+                    return null;
+                case "setAirAllAct":
+                    Action.AttackAir = FighterSpecialFrame.JumpAttack;
+                    Action.SkillAir = FighterSpecialFrame.JumpSkill;
+                    Action.BishaAir = FighterSpecialFrame.BishaAir;
+                    Action.AirMove = true;
+                    return null;
+                case "moveMC":
+                    X = BvnConfig.ClampF(X + F(0) * Direct, _engine.Map.Left + 16f, _engine.Map.Right - 16f);
+                    Y = Math.Min(_engine.Map.PlayerBottom, Y + F(1));
+                    return null;
+                case "touchFloor":
+                    return !IsInAir;
+                case "getCurAction":
+                    return DoingAction ?? FighterSpecialFrame.Idle;
                 case "setSteelBody":
                     _isSteelBody = B(0, true);
                     _steelSuper = B(1, false);
                     _steelTimer = I(2, 0) * 2;
+                    if (_isSteelBody)
+                    {
+                        IsGlowActive = true;
+                        GlowColorRgb = _steelSuper ? 0xFFFF00 : 0xFFFFFF;
+                        _engine.EmitVisual(new VisualEvent { Kind = VisualEventKind.GlowStart, EntityId = EntityId, ColorRgb = GlowColorRgb });
+                    }
+                    else
+                    {
+                        IsGlowActive = false;
+                        _engine.EmitVisual(new VisualEvent { Kind = VisualEventKind.GlowEnd, EntityId = EntityId });
+                    }
+                    return null;
+                case "startGlow":
+                    IsGlowActive = true;
+                    GlowColorRgb = I(0, 0xFFFFFF);
+                    _engine.EmitVisual(new VisualEvent { Kind = VisualEventKind.GlowStart, EntityId = EntityId, ColorRgb = GlowColorRgb });
+                    return null;
+                case "endGlow":
+                    IsGlowActive = false;
+                    _engine.EmitVisual(new VisualEvent { Kind = VisualEventKind.GlowEnd, EntityId = EntityId });
                     return null;
                 case "fire":
                 {
@@ -1757,10 +1864,114 @@ namespace Bvn.Core
                 }
                 case "getTargetState": return (int)(_engine.GetOpponent(this)?.ActionState ?? FighterActionState.Normal);
                 case "getTargetSP":
+                case "getCurrentTarget":
+                    return _engine.GetOpponent(this);
+                case "getSelf":
+                case "getOwner":
+                case "getOwnerTop":
+                case "getMcCtrl":
+                case "getEffectCtrl":
+                    return this;
+                case "getEnergy":
+                    return Energy;
+                case "getEnergyOverload":
+                    return EnergyOverLoad;
+                case "hasEnergy":
+                    return Energy >= F(0) && (B(1, false) ? !EnergyOverLoad : true);
+                case "addEnergy":
+                    Energy = Math.Min(EnergyMax, Energy + Math.Max(0f, F(0)));
+                    if (Energy >= EnergyMax) EnergyOverLoad = false;
+                    return null;
+                case "useEnergy":
+                case "loseEnergy":
+                    Energy = Math.Max(0f, Energy - F(0));
+                    if (Energy <= 0f) EnergyOverLoad = true;
+                    _energyCooldown = (int)(BvnConfig.UseEnergyCdSec * BvnConfig.FpsGame);
+                    return null;
+                case "setVisible":
+                    Visible = B(0, true);
+                    return null;
+                case "getAction":
+                    return DoingAction ?? FighterSpecialFrame.Idle;
+                case "getTarget":
+                    return _engine.GetOpponent(this);
+                case "getFPS":
+                    return BvnConfig.FpsGame;
+                case "nextFrame":
+                    if (ActiveMc != null && CurrentFrame < ActiveMc.FrameCount) CurrentFrame++;
+                    return null;
+                case "moveLEFT":
+                    VecX = -Math.Abs(F(0, Speed));
+                    return null;
+                case "moveRIGHT":
+                    VecX = Math.Abs(F(0, Speed));
+                    return null;
+                case "speedDown":
+                    SpeedBuffMult = BvnConfig.ClampF(1f - F(0, 0.3f), 0.25f, 1f);
+                    _spdBuffFrames = Math.Max(60, I(1, 3) * BvnConfig.FpsGame);
+                    return null;
+                case "skill2":
+                    Action.Skill2 = S(0, FighterSpecialFrame.Skill2);
+                    return null;
+                case "dashSnd":
+                    _engine.EmitAudio(new AudioEvent { PackKind = "Ui", ClipName = "snd_ghost_jump" });
+                    return null;
+                case "ghostStep":
+                    _ghostStepIng = true;
+                    _ghostStepTimer = Math.Max(8, I(0, 12));
+                    return null;
+                case "endGhostStep":
+                    _ghostStepIng = false;
+                    _ghostStepTimer = 0;
+                    return null;
+                case "loseQi":
+                    Qi = Math.Max(0f, Qi - F(0));
+                    return null;
+                case "loseHp":
+                    if (_engine.AllowLoseHp && IsAlive)
+                    {
+                        Hp = Math.Max(1f, Hp - Math.Max(0f, F(0)));
+                    }
+                    return null;
+                case "loseHpPercent":
+                    if (_engine.AllowLoseHp && IsAlive)
+                    {
+                        Hp = Math.Max(1f, Hp - HpMax * BvnConfig.ClampF(F(0), 0f, 1f));
+                    }
+                    return null;
+                case "addHpPercent":
+                    Hp = Math.Min(HpMax, Hp + HpMax * BvnConfig.ClampF(F(0), 0f, 1f));
+                    return null;
+                case "setTargetVelocity":
                 {
                     var opp = _engine.GetOpponent(this);
-                    if (opp == null) return null;
-                    return new Dictionary<string, object> { ["x"] = opp.X, ["y"] = opp.Y };
+                    if (opp != null) { opp.VecX = F(0) * Direct; opp.VecY = F(1); }
+                    return null;
+                }
+                case "setTargetDamping":
+                {
+                    var opp = _engine.GetOpponent(this);
+                    if (opp != null) { opp.DampX = F(0); opp.DampY = F(1); }
+                    return null;
+                }
+                case "addFollowEffect":
+                {
+                    string efId = S(0);
+                    if (!string.IsNullOrEmpty(efId))
+                        _engine.EmitVisual(new VisualEvent { Kind = VisualEventKind.Effect, Id = efId, EntityId = EntityId, X = X, Y = Y, Direct = Direct });
+                    return null;
+                }
+                case "getHitCheckRect":
+                case "getHitRange":
+                {
+                    var fd = GetCurrentFrameData();
+                    string cname = S(0);
+                    if (fd != null && !string.IsNullOrEmpty(cname) && fd.Checks.TryGetValue(cname, out var rc))
+                    {
+                        var wr = rc.Transform(X, Y, Direct);
+                        return new Dictionary<string, object> { ["x"] = wr.X, ["y"] = wr.Y, ["width"] = wr.Width, ["height"] = wr.Height };
+                    }
+                    return null;
                 }
                 case "targetInRange":
                 {
@@ -1775,16 +1986,43 @@ namespace Bvn.Core
                     // The parent timeline reserves frame 1 for setup. Explicit targets
                     // are absolute frame numbers, while a zero argument means next.
                     int frame = I(0);
-                    if (frame == 0) frame = Variant.StartFrame + 2;
+                    if (frame == 0) frame = ActiveFormFrame + 1;
                     var next = Bundle.Variants.Find(v => v.StartFrame + 1 == frame);
                     if (next != null && Bundle.Mcs.ContainsKey(next.McId))
-                        ApplyVariant(next);
-                    else if (ActionState == FighterActionState.WanKaiIng)
+                    {
+                        ApplyForm(next, isInitialVariant: true);
+                        CurrentFrame = 1;
+                        if (m == "doWanKai" && HasFrame(FighterSpecialFrame.SayIntro))
+                        {
+                            ActionState = FighterActionState.WanKaiIng;
+                            GoFrame(FighterSpecialFrame.SayIntro, true);
+                        }
+                        else
+                        {
+                            Idle();
+                        }
+                        return null;
+                    }
+                    if (Bundle.FrameForms.TryGetValue(frame, out var frameForm) && Bundle.Mcs.ContainsKey(frameForm.McId))
+                    {
+                        ApplyForm(frameForm, isInitialVariant: false);
+                        CurrentFrame = 1;
+                        if (m == "doWanKai" && HasFrame(FighterSpecialFrame.SayIntro))
+                        {
+                            ActionState = FighterActionState.WanKaiIng;
+                            GoFrame(FighterSpecialFrame.SayIntro, true);
+                        }
+                        else
+                        {
+                            Idle();
+                        }
+                        return null;
+                    }
+                    if (ActionState == FighterActionState.WanKaiIng)
                         AddQi(BvnConfig.QiMax);
                     else if (ActionState == FighterActionState.BishaIng)
                         AddQi(100);
-                    // Some parent poses have no imported timeline. Release control
-                    // in the current form rather than freezing the local animation.
+                    // Fallback when a parent pose truly has no imported timeline.
                     Idle();
                     return null;
                 }
