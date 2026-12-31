@@ -43,6 +43,7 @@ namespace Bvn.Core
         public float GravityAcc;
         public bool IsCross;
         public bool IsAllowBeHit = true;
+        internal bool CanReceiveHit => IsAlive && IsAllowBeHit && _beHitGap == 0;
         public bool Visible = true;
 
         // Combat Stats
@@ -81,8 +82,7 @@ namespace Bvn.Core
         public string DoingAction;
         public string DoingAirAction;
         private string _loopLabel;
-        private int _animateGapFrames;
-        private int _animateCounter;
+        private int _frameRevision;
 
         // Hurt / Defense / SteelBody timers
         private int _hurtHoldFrame;
@@ -187,7 +187,7 @@ namespace Bvn.Core
         public void ResetForRound(float spawnX, float spawnY, int direct, bool fullReset)
         {
             X = spawnX;
-            Y = spawnY;
+            Y = Math.Min(spawnY, _engine.Map.PlayerBottom);
             Direct = direct;
             VecX = VecY = DampX = DampY = Vec2X = Vec2Y = Damp2X = Damp2Y = 0f;
             GravityAcc = 0f;
@@ -205,7 +205,13 @@ namespace Bvn.Core
             _explodeHitFrames = 0;
             _explodeHitVo = null;
             _replaceSkillInvulnFrames = 0;
-            _hurtYMin = spawnY;
+            _hurtYMin = Y;
+            _dropFloorIgnoreFrames = _hurtHoldFrame = _hurtDownTimer = _beHitGap = 0;
+            _defenseHoldFrame = _justDefenseFrame = 0;
+            _prevInput = Input = default;
+            Action.JumpTimes = BvnConfig.JumpTimesMax;
+            Action.AirHitTimes = BvnConfig.AirHitTimesMax;
+            Action.AirMove = true;
             _hurtFloorTouchCount = 0;
             _isHeavyDownAttack = false;
             _isBishaHit = false;
@@ -222,7 +228,7 @@ namespace Bvn.Core
                 Energy = EnergyMax;
                 EnergyOverLoad = false;
                 FzQi = BvnConfig.FzQiMax;
-                Qi = Math.Max(Qi, 0f);
+                Qi = _engine.Setup.Mode == GameMode.Training ? BvnConfig.QiMax : 0f;
                 IsAlive = true;
                 WasKilledByBisha = false;
                 ComboCount = 0;
@@ -235,7 +241,6 @@ namespace Bvn.Core
         {
             DoingAction = FighterSpecialFrame.Idle;
             DoingAirAction = null;
-            _loopLabel = FighterSpecialFrame.Idle;
             Action.ClearState();
             ActionState = FighterActionState.Normal;
             if (_replaceSkillInvulnFrames <= 0 && _explodeHitFrames <= 0)
@@ -266,19 +271,34 @@ namespace Bvn.Core
         public void GoFrame(string labelOrFrame, bool play = true)
         {
             if (ActiveMc == null) return;
-            _loopLabel = null;
+            int frame = int.TryParse(labelOrFrame, out int number)
+                ? BvnConfig.ClampI(number, 1, Math.Max(1, ActiveMc.FrameCount))
+                : ActiveMc.GetLabelFrame(labelOrFrame);
+            if (frame < 1) return;
+            _frameRevision++;
+            CurrentFrame = frame;
             Playing = play;
             _justHitIds.Clear();
             _hitEnemyOnce.Clear();
-
-            if (int.TryParse(labelOrFrame, out int fnum))
+            // These poses persist until physics or input selects another action.
+            switch (labelOrFrame)
             {
-                CurrentFrame = BvnConfig.ClampI(fnum, 1, Math.Max(1, ActiveMc.FrameCount));
-            }
-            else
-            {
-                int lf = ActiveMc.GetLabelFrame(labelOrFrame);
-                if (lf >= 1) CurrentFrame = lf;
+                case FighterSpecialFrame.Idle:
+                case FighterSpecialFrame.Walk:
+                case FighterSpecialFrame.Jump:
+                case FighterSpecialFrame.JumpIng:
+                case FighterSpecialFrame.Fall:
+                case FighterSpecialFrame.Defense:
+                case FighterSpecialFrame.Hurt:
+                case FighterSpecialFrame.HurtFly:
+                case FighterSpecialFrame.HurtFlyFall:
+                case FighterSpecialFrame.HurtFlyTan:
+                case FighterSpecialFrame.HurtFlyLie:
+                    _loopLabel = labelOrFrame;
+                    break;
+                default:
+                    _loopLabel = null;
+                    break;
             }
         }
 
@@ -409,9 +429,6 @@ namespace Bvn.Core
 
         public void RenderAnimateTick()
         {
-            if (_animateGapFrames > 0 && _animateCounter++ < _animateGapFrames) return;
-            _animateCounter = 0;
-
             if (_replaceSkillInvulnFrames > 0 && --_replaceSkillInvulnFrames == 0)
             {
                 if (!Action.IsHurting && !Action.IsHurtFlying)
@@ -445,39 +462,32 @@ namespace Bvn.Core
 
             if (ActiveMc == null || ActiveMc.Frames.Count == 0) return;
 
-            var cur = GetCurrentFrameData();
-            if (cur != null)
-            {
-                foreach (int sid in cur.Sounds)
-                    _engine.EmitSwfSound("Fighter", PackId, sid);
-            }
-
-            // Execute frame AS3 scripts at this frame before advancing
-            if (ActiveMc.FrameScripts.TryGetValue(CurrentFrame, out var stmts))
-                _vm.Execute(stmts, this);
-
             if (Playing)
             {
-                if (!string.IsNullOrEmpty(_loopLabel))
+                var cur = GetCurrentFrameData();
+                if (cur != null)
+                    foreach (int sid in cur.Sounds)
+                        _engine.EmitSwfSound("Fighter", PackId, sid);
+
+                int revision = _frameRevision;
+                if (ActiveMc.FrameScripts.TryGetValue(CurrentFrame, out var stmts))
+                    _vm.Execute(stmts, this);
+
+                // A script may jump or replace the entire timeline (transformation).
+                if (Playing && revision == _frameRevision)
                 {
-                    // Jump back when leaving current labeled block
-                    int nxt = CurrentFrame + 1;
-                    bool stillSameOrBeforeEnd = nxt <= ActiveMc.FrameCount &&
-                        (nxt >= ActiveMc.Frames.Count || ActiveMc.Frames[nxt - 1].Labels.Count == 0 ||
-                         ActiveMc.Frames[nxt - 1].Labels.Contains(_loopLabel));
-                    if (stillSameOrBeforeEnd)
-                    {
-                        CurrentFrame = nxt;
-                    }
+                    bool atEnd = CurrentFrame >= ActiveMc.FrameCount || CurrentFrame >= ActiveMc.Frames.Count;
+                    bool nextBlock = !atEnd && ActiveMc.Frames[CurrentFrame].Labels.Count != 0;
+                    if (_loopLabel != null && (atEnd || nextBlock))
+                        CurrentFrame = Math.Max(1, ActiveMc.GetLabelFrame(_loopLabel));
+                    else if (nextBlock && ActionState == FighterActionState.Normal && !Action.IsMoving)
+                        Idle();
+                    else if (!atEnd)
+                        CurrentFrame++;
+                    else if (Action.IsHurting || Action.IsDefensing || ActionState == FighterActionState.Win || ActionState == FighterActionState.Lose)
+                        Stop();
                     else
-                    {
-                        int lblF = ActiveMc.GetLabelFrame(_loopLabel);
-                        CurrentFrame = lblF >= 1 ? lblF : 1;
-                    }
-                }
-                else if (CurrentFrame < ActiveMc.FrameCount)
-                {
-                    CurrentFrame++;
+                        Idle();
                 }
             }
 
@@ -520,52 +530,43 @@ namespace Bvn.Core
             float prevY = Y;
             float dx = VecX + Vec2X;
             float dy = VecY + Vec2Y;
-            X += dx;
-            Y += dy;
+            X += dx * BvnConfig.SpeedPlusDefault;
+            Y += dy * BvnConfig.SpeedPlusDefault;
 
             ApplyDamping(ref VecX, DampX);
-            ApplyDamping(ref VecY, DampY);
+            ApplyDamping(ref VecY, IsApplyG && VecY < 0 && DampY <= 0f ? BvnConfig.JumpDamping : DampY);
             ApplyDamping(ref Vec2X, Damp2X);
             ApplyDamping(ref Vec2Y, Damp2Y);
 
-            // Gravity (BaseGameSprite.applayG)
-            if (IsApplyG)
+            if (IsApplyG && !IsInAir && !IsStandingOnFloor()) IsInAir = true;
+            // Falling speed is a displacement term, independent of authored movement.
+            if (IsApplyG && IsInAir && VecY >= 0f)
             {
-                if (IsInAir)
-                {
-                    GravityAcc = Math.Min(BvnConfig.Gravity, GravityAcc + BvnConfig.GravityAdd);
-                    VecY += GravityAcc;
-                }
-                else
-                {
-                    GravityAcc = 0f;
-                    // Check if walked off platform into air
-                    if (!IsStandingOnFloor())
-                    {
-                        IsInAir = true;
-                        VecY = BvnConfig.GravityOnFloor;
-                    }
-                }
+                GravityAcc = Math.Min(BvnConfig.Gravity, GravityAcc + BvnConfig.GravityAdd * BvnConfig.SpeedPlusDefault);
+                Y += GravityAcc * BvnConfig.SpeedPlusDefault;
+            }
+            else GravityAcc = 0f;
+
+            if (ActionState == FighterActionState.JumpIng && !_ghostStepIng && IsInAir)
+            {
+                if (VecY >= 0 && _loopLabel != FighterSpecialFrame.Fall && HasFrame(FighterSpecialFrame.Fall))
+                    GoFrame(FighterSpecialFrame.Fall);
+                else if (VecY > -JumpPower * 0.35f && VecY < 0 && _loopLabel == FighterSpecialFrame.Jump && HasFrame(FighterSpecialFrame.JumpIng))
+                    GoFrame(FighterSpecialFrame.JumpIng);
             }
 
             // Floor landing & bottom bounds
-            if (IsInAir && VecY >= 0f)
+            if (IsInAir && Y >= prevY && VecY >= 0f)
             {
+                float landing = _engine.Map.PlayerBottom;
                 if (_dropFloorIgnoreFrames <= 0)
                 {
                     foreach (var fl in _engine.Map.Floors)
                     {
-                        if (fl.HitTest(X, prevY, Y))
-                        {
-                            LandOnFloor(fl.Y);
-                            break;
-                        }
+                        if (fl.Y < landing && fl.HitTest(X, prevY, Y)) landing = fl.Y;
                     }
                 }
-                if (IsInAir && Y >= _engine.Map.PlayerBottom)
-                {
-                    LandOnFloor(_engine.Map.PlayerBottom);
-                }
+                if (Y >= landing) LandOnFloor(landing);
             }
 
             // Clamp arena walls to the intersection of map bounds and visible camera bounds
@@ -597,7 +598,7 @@ namespace Bvn.Core
             Y = floorY;
             IsInAir = false;
             GravityAcc = 0f;
-            VecY = 0f;
+            VecY = DampY = 0f;
 
             if (_ghostStepIng && _ghostStepType == 2)
             {
@@ -611,6 +612,9 @@ namespace Bvn.Core
                 return;
             }
 
+            Action.AirMove = true;
+            Action.AirHitTimes = BvnConfig.AirHitTimesMax;
+            Action.JumpTimes = BvnConfig.JumpTimesMax;
             if (!string.IsNullOrEmpty(Action.TouchFloor))
             {
                 string act = Action.TouchFloor;
@@ -621,10 +625,6 @@ namespace Bvn.Core
                 else GoFrame(act, true);
                 return;
             }
-
-            Action.AirMove = true;
-            Action.AirHitTimes = BvnConfig.AirHitTimesMax;
-            Action.JumpTimes = BvnConfig.JumpTimesMax;
 
             if (ActionState == FighterActionState.JumpIng)
             {
@@ -670,6 +670,17 @@ namespace Bvn.Core
 
             if (ActionState != FighterActionState.Normal && ActionState != FighterActionState.DefenseIng) return;
 
+            string transform = Input.Down ? FighterSpecialFrame.BankaiS : Input.Up ? FighterSpecialFrame.BankaiW : FighterSpecialFrame.Bankai;
+            if (Input.Wankai && !Input.PrevWankai && Qi >= BvnConfig.QiMax && HasFrame(transform))
+            {
+                Action.ClearState();
+                VecX = 0f;
+                UseQi(BvnConfig.QiMax);
+                ActionState = FighterActionState.WanKaiIng;
+                GoFrame(transform);
+                return;
+            }
+
             // Defense
             if (Input.Defense() && !Input.JumpDown(ClassicMode))
             {
@@ -680,13 +691,14 @@ namespace Bvn.Core
                 }
                 if (!Action.IsDefensing)
                 {
+                    FaceTarget(opp);
                     Action.IsDefensing = true;
                     ActionState = FighterActionState.DefenseIng;
                     _justDefenseFrame = BvnConfig.JustDefenseFrames;
                     VecX = 0f;
                     GoFrame(FighterSpecialFrame.Defense, true);
                 }
-                if (Input.BishaSuper(ClassicMode) && Qi >= 300) { StopDefense(); UseQi(300); DoBisha(FighterSpecialFrame.BishaSuper, true); }
+                if (Input.BishaSuper(ClassicMode) && Qi >= 300 && HasFrame(FighterSpecialFrame.BishaSuper)) { StopDefense(); UseQi(300); DoBisha(FighterSpecialFrame.BishaSuper, true); }
                 else if (Input.Skill1(ClassicMode)) { StopDefense(); DoAction(FighterSpecialFrame.Skill1); }
                 else if (Input.Zhao2(ClassicMode)) { StopDefense(); DoAction(FighterSpecialFrame.Zhao2); }
                 return;
@@ -704,7 +716,10 @@ namespace Bvn.Core
             // Drop down through one-way platform
             if (Input.JumpDown(ClassicMode) && Y < _engine.Map.PlayerBottom - 5f)
             {
-                _dropFloorIgnoreFrames = 12;
+                Input.JumpJustDownFrames = 0;
+                _dropFloorIgnoreFrames = 8;
+                Action.JumpTimes = 1;
+                ActionState = FighterActionState.JumpIng;
                 IsInAir = true;
                 Y += 4f;
                 VecY = 4f;
@@ -715,15 +730,7 @@ namespace Bvn.Core
             // Face target on normal actions
             if (Input.MoveLeft()) { Direct = -1; }
             else if (Input.MoveRight()) { Direct = 1; }
-
-            // Bankai / Transform (P)
-            if (Input.Wankai && Qi >= BvnConfig.QiMax && HasFrame(FighterSpecialFrame.Bankai))
-            {
-                UseQi(BvnConfig.QiMax);
-                ActionState = FighterActionState.WanKaiIng;
-                GoFrame(FighterSpecialFrame.Bankai, true);
-                return;
-            }
+            else FaceTarget(opp);
 
             // Bisha / Supers
             if (Input.BishaSuper(ClassicMode) && Qi >= 300 && HasFrame(FighterSpecialFrame.BishaSuper)) { UseQi(300); DoBisha(FighterSpecialFrame.BishaSuper, true); return; }
@@ -784,6 +791,8 @@ namespace Bvn.Core
 
         private void RenderAirInput()
         {
+            if (ActionState == FighterActionState.WanKaiIng || ActionState == FighterActionState.BishaSuperIng ||
+                ActionState == FighterActionState.Freeze || ActionState == FighterActionState.DashIng) return;
             if (ActionState == FighterActionState.AttackIng || ActionState == FighterActionState.SkillIng ||
                 ActionState == FighterActionState.BishaIng)
             {
@@ -835,9 +844,11 @@ namespace Bvn.Core
                 DoDash(FighterSpecialFrame.Dash);
                 return;
             }
-            if (Input.JumpAction(ClassicMode) && Action.JumpTimes > 0)
+            if (Input.JumpAction(ClassicMode) && !Input.PrevJump && Action.JumpTimes > 0)
             {
                 Action.JumpTimes--;
+                Input.JumpJustDownFrames = 0;
+                DampY = BvnConfig.JumpDamping;
                 VecY = -JumpPower;
                 GravityAcc = 0f;
                 ActionState = FighterActionState.JumpIng;
@@ -849,6 +860,8 @@ namespace Bvn.Core
         private void DoJump()
         {
             Action.IsJumping = true;
+            Input.JumpJustDownFrames = 0;
+            DampY = BvnConfig.JumpDamping;
             IsInAir = true;
             Action.JumpTimes = Math.Max(0, Action.JumpTimes - 1);
             Action.AirMove = true;
@@ -1119,7 +1132,7 @@ namespace Bvn.Core
             _isHeavyDownAttack = heavyDown;
             VecX = hitx * ownerDirect;
             VecY = hity <= 0 ? hity : -5f;
-            DampX = 0f; DampY = 0f;
+            DampX = 0f; DampY = BvnConfig.HurtDampingY;
             IsApplyG = true;
             IsInAir = true;
             GoFrame(HasFrame(FighterSpecialFrame.HurtFly) ? FighterSpecialFrame.HurtFly : FighterSpecialFrame.Hurt, true);
@@ -1129,7 +1142,7 @@ namespace Bvn.Core
         private void RenderHurtFlyingLogic()
         {
             if ((HurtFlyState == FighterHurtFlyType.HurtFlyIng || HurtFlyState == FighterHurtFlyType.HurtFlyTan) &&
-                VecY > 0f && HasFrame(FighterSpecialFrame.HurtFlyFall))
+                (VecY > 0f || GravityAcc > 0f) && HasFrame(FighterSpecialFrame.HurtFlyFall))
             {
                 HurtFlyState = FighterHurtFlyType.HurtFlyFall;
                 GoFrame(FighterSpecialFrame.HurtFlyFall, true);
@@ -1166,6 +1179,7 @@ namespace Bvn.Core
                 _hurtFloorTouchCount = 1;
                 float bounceVel = BvnConfig.ClampF((Y - _hurtYMin) * 0.04f, BvnConfig.HitFloorTanYMin, BvnConfig.HitFloorTanYMax);
                 VecY = -bounceVel;
+                DampY = BvnConfig.HurtDampingY;
                 DampX = 0.2f;
                 IsInAir = true;
                 IsApplyG = true;
@@ -1220,6 +1234,7 @@ namespace Bvn.Core
             Action.ClearState();
             VecX = Direct * -6f;
             VecY = -8f;
+            DampY = BvnConfig.JumpDamping;
             IsInAir = true;
             if (HasFrame(FighterSpecialFrame.HurtDownJump))
                 DoAction(FighterSpecialFrame.HurtDownJump, true);
@@ -1617,7 +1632,7 @@ namespace Bvn.Core
             {
                 // $mc_ctrler
                 case "idle": Idle(); return null;
-                case "loop": _loopLabel = S(0); Playing = true; return null;
+                case "loop": if (HasFrame(S(0))) GoFrame(S(0)); return null;
                 case "stop": Stop(); return null;
                 case "gotoAndPlay": GotoAndPlay(S(0)); return null;
                 case "gotoAndStop": GotoAndStop(S(0)); return null;
@@ -1760,17 +1775,22 @@ namespace Bvn.Core
                     return Math.Abs(opp.X - X) <= rx && Math.Abs(opp.Y - Y) <= ry;
                 }
                 case "doWanKai":
+                case "parent.gotoAndStop":
                 {
-                    int frame = I(0, Variant.StartFrame + 1);
-                    foreach (var v in Bundle.Variants)
-                    {
-                        if (v.StartFrame + 1 == frame)
-                        {
-                            ApplyVariant(v);
-                            Idle();
-                            break;
-                        }
-                    }
+                    // The parent timeline reserves frame 1 for setup. Explicit targets
+                    // are absolute frame numbers, while a zero argument means next.
+                    int frame = I(0);
+                    if (frame == 0) frame = Variant.StartFrame + 2;
+                    var next = Bundle.Variants.Find(v => v.StartFrame + 1 == frame);
+                    if (next != null && Bundle.Mcs.ContainsKey(next.McId))
+                        ApplyVariant(next);
+                    else if (ActionState == FighterActionState.WanKaiIng)
+                        AddQi(BvnConfig.QiMax);
+                    else if (ActionState == FighterActionState.BishaIng)
+                        AddQi(100);
+                    // Some parent poses have no imported timeline. Release control
+                    // in the current form rather than freezing the local animation.
+                    Idle();
                     return null;
                 }
 

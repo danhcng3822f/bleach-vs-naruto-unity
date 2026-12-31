@@ -257,6 +257,14 @@ namespace Bvn.Core
             if (ctype == "member")
             {
                 string prop = JsonMini.GetString(callee, "property");
+                // The parent clip, movement and effects controllers share a fighter
+                // host, but the same method name can refer to different actions.
+                var receiver = JsonMini.GetDict(callee, "object");
+                if (host is FighterEntity)
+                {
+                    if (prop == "dash" && JsonMini.GetString(receiver, "property") == "$effect_ctrler") prop = "dash_sfx";
+                    if (prop == "gotoAndStop" && JsonMini.GetString(receiver, "name") == "parent") prop = "parent.gotoAndStop";
+                }
                 object target = EvalChild(callee, "object", host);
                 if (target is ITimelineHost th)
                     return th.CallMethod(prop, argsList);

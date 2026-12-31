@@ -92,6 +92,14 @@ namespace Bvn.Core
                 return inp;
             }
 
+            // Drop to a lower opponent instead of waiting at the edge of a platform.
+            if (!_self.IsInAir && target.Y > _self.Y + 60f && dist < 175f &&
+                _self.ActionState == FighterActionState.Normal)
+            {
+                inp.Down = inp.Jump = true;
+                return inp;
+            }
+
             // Assist call
             if (_self.FzQi >= BvnConfig.FzQiMax && _self.AssistCatalog != null &&
                 dist < 280f && _rng.NextDouble() < 0.08 * Level)

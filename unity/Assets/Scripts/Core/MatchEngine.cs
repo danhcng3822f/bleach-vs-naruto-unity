@@ -65,6 +65,10 @@ namespace Bvn.Core
 
         private int _nextEntityId = 1;
         private int _tickCount;
+        private int _animationTick;
+        // One hit per target per continuous active hitbox, including during hitstop.
+        private readonly HashSet<(int owner, string slot)> _activeBoxes = new HashSet<(int, string)>();
+        private readonly HashSet<(int owner, string slot, int target)> _connected = new HashSet<(int, string, int)>();
         private int _phaseTimer;
         private int _timeTick;
         private int _freezeFrames;
@@ -77,6 +81,10 @@ namespace Bvn.Core
         private float _blackBackY;
         private int _blackBackDirect = 1;
         private int _musouWave;
+        private int _waveBannerTicks;
+        private int _roundWinner;
+        private string _lastTrainingInput;
+        public int MusouWave => _musouWave;
         private float _p1LastRoundHp;
         private float _p2LastRoundHp;
 
@@ -103,6 +111,7 @@ namespace Bvn.Core
 
         private void SpawnCurrentFighters(bool fullReset)
         {
+            ClearRoundState();
             float hpMax = BvnConfig.DefaultHpMax * Setup.Settings.HpRate;
             if (Setup.P1Team.Count > 0)
             {
@@ -122,8 +131,6 @@ namespace Bvn.Core
             if (Setup.Mode == GameMode.MusouArcade)
             {
                 SpawnMusouWave(1);
-                Camera.FocusTwo(P1, P2);
-                Camera.Update(true);
                 return;
             }
 
@@ -156,6 +163,8 @@ namespace Bvn.Core
         private void SpawnMusouWave(int wave)
         {
             _musouWave = wave;
+            Projectiles.Clear();
+            Assisters.Clear();
             ExtraEnemies.Clear();
             var pool = Setup.MusouWaveFighters.Count > 0 ? Setup.MusouWaveFighters :
                 new List<FighterBundleData> { Setup.P2Team.Count > 0 ? Setup.P2Team[0].Bundle : P1.Bundle };
@@ -211,6 +220,8 @@ namespace Bvn.Core
                     else ExtraEnemies.Add(mob);
                 }
             }
+            Camera.FocusTwo(P1, P2);
+            Camera.Update(true);
         }
 
         public void StartBlackBackPause(int casterEntityId, int frames, string followEffectId, float x, float y, int direct)
@@ -257,6 +268,7 @@ namespace Bvn.Core
 
         public void StepSimulation(InputSnapshot p1Input, InputSnapshot p2Input)
         {
+            if (Phase == MatchPhase.MatchEnd) return;
             _tickCount++;
 
             if (_blackBackPauseFrames > 0)
@@ -300,6 +312,8 @@ namespace Bvn.Core
                 }
             }
 
+            if (_waveBannerTicks > 0 && --_waveBannerTicks == 0) BannerMessage = null;
+
             // Intro / RoundEnd / MatchEnd progression
             if (Phase == MatchPhase.Intro)
             {
@@ -316,7 +330,10 @@ namespace Bvn.Core
             else if (Phase == MatchPhase.RoundEnd)
             {
                 if (--_phaseTimer <= 0)
+                {
                     AdvanceNextRoundOrFinish();
+                    return;
+                }
             }
 
             bool controlsEnabled = Phase == MatchPhase.Fighting;
@@ -324,8 +341,8 @@ namespace Bvn.Core
             if (P1 != null)
             {
                 InputSnapshot p1Act = P1.IsCpu && P1.Ai != null ? P1.Ai.Decide(P2) : p1Input;
-                if (Setup.Mode == GameMode.Training && controlsEnabled) RecordTrainingInput(p1Act);
                 P1.RenderLogic(p1Act, controlsEnabled);
+                if (Setup.Mode == GameMode.Training && controlsEnabled) RecordTrainingInput(P1.Input);
             }
             if (P2 != null)
             {
@@ -354,7 +371,7 @@ namespace Bvn.Core
                 ResolveCombatHits();
 
             // 30Hz timeline animate sub-step (60Hz / 2)
-            if (_tickCount % 2 == 0)
+            if (++_animationTick % 2 == 0)
             {
                 P1?.RenderAnimateTick();
                 P2?.RenderAnimateTick();
@@ -419,12 +436,20 @@ namespace Bvn.Core
                 else ast.CollectActiveHits(_scratchHitsB);
             }
 
+            _activeBoxes.Clear();
+            foreach (var h in _scratchHitsA) _activeBoxes.Add((h.OwnerEntityId, h.OwnerTag ?? h.Id));
+            foreach (var h in _scratchHitsB) _activeBoxes.Add((h.OwnerEntityId, h.OwnerTag ?? h.Id));
+            if (_connected.Count > 0) _connected.RemoveWhere(hit => !_activeBoxes.Contains((hit.owner, hit.slot)));
+
             // Apply P1 hits to P2 / ExtraEnemies
             ApplyHitsToTarget(_scratchHitsA, P2);
             foreach (var mob in ExtraEnemies) ApplyHitsToTarget(_scratchHitsA, mob);
 
             // Apply P2 hits to P1
             ApplyHitsToTarget(_scratchHitsB, P1);
+
+            if (Setup.Mode == GameMode.MusouArcade && Phase == MatchPhase.Fighting && !P2.IsAlive)
+                AdvanceMusouEnemies();
 
             // Soft pushbox separation when neither fighter is crossing/airborne
             if (P1 != null && P2 != null && P1.IsAlive && P2.IsAlive && !P1.IsCross && !P2.IsCross)
@@ -497,15 +522,15 @@ namespace Bvn.Core
 
         private void ApplyHitsToTarget(List<HitVo> hits, FighterEntity target)
         {
-            if (target == null || !target.IsAlive || !target.IsAllowBeHit || hits.Count == 0) return;
+            if (target == null || !target.CanReceiveHit || hits.Count == 0) return;
             var body = target.GetBodyRect();
             foreach (var h in hits)
             {
                 var inter = h.CurrentRect.Intersection(body);
-                if (inter.IsEmpty) continue;
+                if (inter.IsEmpty || !_connected.Add((h.OwnerEntityId, h.OwnerTag ?? h.Id, target.EntityId))) continue;
 
                 // Notify owner entity to unlock combo cancels/justHit & trigger hitstop
-                var ownerFighter = h.OwnerEntityId == P1?.EntityId ? P1 : (h.OwnerEntityId == P2?.EntityId ? P2 : null);
+                var ownerFighter = FindFighter(h.OwnerEntityId);
                 if (ownerFighter != null)
                 {
                     ownerFighter.NotifyHitConnected(h.Id);
@@ -517,7 +542,7 @@ namespace Bvn.Core
                         if (proj.EntityId == h.OwnerEntityId) { ownerProj = proj; break; }
                     if (ownerProj != null)
                     {
-                        if (ownerProj.HasAlreadyHit(target.EntityId)) continue;
+                        if (!ownerProj.Alive || !ownerProj.Hitting || ownerProj.HasAlreadyHit(target.EntityId)) continue;
                         ownerProj.NotifyHitTarget(target.EntityId);
                     }
                     else
@@ -556,10 +581,18 @@ namespace Bvn.Core
             return P1;
         }
 
+        private FighterEntity FindFighter(int entityId)
+        {
+            if (P1?.EntityId == entityId) return P1;
+            if (P2?.EntityId == entityId) return P2;
+            foreach (var mob in ExtraEnemies) if (mob.EntityId == entityId) return mob;
+            return null;
+        }
+
         public float GetEntityX(int entityId)
         {
-            if (P1 != null && P1.EntityId == entityId) return P1.X;
-            if (P2 != null && P2.EntityId == entityId) return P2.X;
+            var fighter = FindFighter(entityId);
+            if (fighter != null) return fighter.X;
             foreach (var p in Projectiles) if (p.EntityId == entityId) return p.X;
             foreach (var a in Assisters) if (a.EntityId == entityId) return a.X;
             return 0f;
@@ -650,6 +683,37 @@ namespace Bvn.Core
         public bool IsOutOfBounds(float x, float y) =>
             x < Map.Left - 240f || x > Map.Right + 240f || y < -300f || y > Map.Bottom + 240f;
 
+        // Called after all targets have received this tick's hits. Mutating the wave
+        // inside BeHit would invalidate the ExtraEnemies iterator and skip trades.
+        private void AdvanceMusouEnemies()
+        {
+            int next = ExtraEnemies.FindIndex(mob => mob.IsAlive);
+            if (next >= 0)
+            {
+                P2 = ExtraEnemies[next];
+                ExtraEnemies.RemoveAt(next);
+                Camera.FocusTwo(P1, P2);
+                return;
+            }
+            int maxWave = Setup.MusouMission?.Waves.Count > 0 ? Setup.MusouMission.Waves.Count : 5;
+            if (_musouWave < maxWave)
+            {
+                BannerMessage = $"WAVE {_musouWave} CLEAR!";
+                _waveBannerTicks = BvnConfig.FpsGame;
+                SpawnMusouWave(_musouWave + 1);
+                return;
+            }
+            Phase = MatchPhase.RoundEnd;
+            _roundWinner = 1;
+            _phaseTimer = BvnConfig.FpsGame;
+            _waveBannerTicks = 0;
+            AllowLoseHp = false;
+            BannerMessage = "MUSOU CLEAR!";
+            EmitVisual(new VisualEvent { Kind = VisualEventKind.Effect, Id = "kobg", X = P2.X, Y = P2.Y, Direct = P2.Direct });
+            EmitAudio(new AudioEvent { PackKind = "Ui", ClipName = "snd_ko" });
+            P1.DoWin();
+        }
+
         public void OnFighterDied(FighterEntity dead)
         {
             if (Setup.Mode == GameMode.Training)
@@ -659,33 +723,10 @@ namespace Bvn.Core
                 dead.Idle();
                 return;
             }
-            if (Setup.Mode == GameMode.MusouArcade && dead.TeamId == 2)
-            {
-                bool anyMobAlive = (P2 != null && P2.IsAlive);
-                foreach (var m in ExtraEnemies) if (m.IsAlive) anyMobAlive = true;
-                if (!anyMobAlive)
-                {
-                    int maxWave = (Setup.MusouMission != null && Setup.MusouMission.Waves.Count > 0)
-                        ? Setup.MusouMission.Waves.Count : 5;
-                    if (_musouWave < maxWave)
-                    {
-                        BannerMessage = $"WAVE {_musouWave} CLEAR!";
-                        SpawnMusouWave(_musouWave + 1);
-                    }
-                    else
-                    {
-                        Phase = MatchPhase.MatchEnd;
-                        WinnerTeam = 1;
-                        BannerMessage = "MUSOU CLEAR!";
-                        EmitVisual(new VisualEvent { Kind = VisualEventKind.Effect, Id = "kobg", X = dead.X, Y = dead.Y, Direct = dead.Direct });
-                        EmitAudio(new AudioEvent { PackKind = "Ui", ClipName = "snd_ko" });
-                        P1?.DoWin();
-                    }
-                }
-                return;
-            }
-
+            if (Setup.Mode == GameMode.MusouArcade && dead.TeamId == 2) return;
             if (Phase != MatchPhase.Fighting) return;
+            _waveBannerTicks = 0;
+            _roundWinner = dead.TeamId == 2 ? 1 : 2;
             AllowLoseHp = false;
             Phase = MatchPhase.RoundEnd;
             _phaseTimer = 150;
@@ -706,14 +747,12 @@ namespace Bvn.Core
                 P1Wins++;
                 BannerMessage = "K.O.! P1 WINS";
                 P1?.DoWin();
-                _p1LastRoundHp = Math.Min(P1.HpMax, P1.Hp + P1.HpMax * 0.15f);
             }
             else
             {
                 P2Wins++;
                 BannerMessage = "K.O.! P2 WINS";
                 P2?.DoWin();
-                _p2LastRoundHp = Math.Min(P2.HpMax, P2.Hp + P2.HpMax * 0.15f);
             }
         }
 
@@ -722,6 +761,13 @@ namespace Bvn.Core
             AllowLoseHp = false;
             Phase = MatchPhase.RoundEnd;
             _phaseTimer = 140;
+            _waveBannerTicks = 0;
+            if (Setup.Mode == GameMode.MusouArcade)
+            {
+                _roundWinner = 2;
+                BannerMessage = "TIME OVER";
+                return;
+            }
             float p1Pct = P1 != null ? P1.Hp / P1.HpMax : 0f;
             float p2Pct = P2 != null ? P2.Hp / P2.HpMax : 0f;
             if (Math.Abs(p1Pct - p2Pct) < 0.001f)
@@ -731,12 +777,14 @@ namespace Bvn.Core
             else if (p1Pct > p2Pct)
             {
                 P1Wins++;
+                _roundWinner = 1;
                 BannerMessage = "TIME OVER - P1 WINS";
                 P1?.DoWin();
             }
             else
             {
                 P2Wins++;
+                _roundWinner = 2;
                 BannerMessage = "TIME OVER - P2 WINS";
                 P2?.DoWin();
             }
@@ -744,10 +792,18 @@ namespace Bvn.Core
 
         private void AdvanceNextRoundOrFinish()
         {
+            if (Setup.Mode == GameMode.MusouArcade)
+            {
+                WinnerTeam = _roundWinner;
+                Phase = MatchPhase.MatchEnd;
+                return;
+            }
             if (GameModeUtil.IsTeamMode(Setup.Mode))
             {
-                if (P1 != null && !P1.IsAlive) P1TeamCursor++;
-                if (P2 != null && !P2.IsAlive) P2TeamCursor++;
+                if (_roundWinner == 2) P1TeamCursor++;
+                if (_roundWinner == 1) P2TeamCursor++;
+                _p1LastRoundHp = _roundWinner == 1 ? Math.Min(P1.HpMax, P1.Hp + P1.HpMax * 0.15f) : 0f;
+                _p2LastRoundHp = _roundWinner == 2 ? Math.Min(P2.HpMax, P2.Hp + P2.HpMax * 0.15f) : 0f;
 
                 if (P1TeamCursor >= Setup.P1Team.Count)
                 {
@@ -777,14 +833,26 @@ namespace Bvn.Core
             BeginIntro();
         }
 
+        private void ClearRoundState()
+        {
+            _timeTick = _animationTick = _roundWinner = _waveBannerTicks = 0;
+            _blackBackPauseFrames = _freezeFrames = _slowFrames = 0;
+            _blackBackFollowEffectId = null;
+            _connected.Clear();
+            _activeBoxes.Clear();
+            Projectiles.Clear();
+            Assisters.Clear();
+            AudioEvents.Clear();
+            VisualEvents.Clear();
+            Camera.ClearShake();
+        }
+
         public void ResetTrainingPositions()
         {
             if (Setup.Mode != GameMode.Training) return;
-            P1?.ResetForRound(Map.P1X, Map.P1Y, 1, true);
-            P2?.ResetForRound(Map.P2X, Map.P2Y, -1, true);
-            Projectiles.Clear();
-            Assisters.Clear();
-            Camera.Update(true);
+            InputHistory.Clear();
+            _lastTrainingInput = null;
+            SpawnCurrentFighters(fullReset: true);
         }
 
         public void CycleTrainingDummyMode()
@@ -801,14 +869,15 @@ namespace Bvn.Core
             if (inp.Left) entry += "A";
             if (inp.Right) entry += "D";
             if (inp.AttackJustDownFrames == 2) entry += "J";
-            if (inp.JumpJustDownFrames == 2) entry += "K";
+            if (inp.Jump && !inp.PrevJump) entry += "K";
             if (inp.DashJustDownFrames == 2) entry += "L";
             if (inp.SkillJustDownFrames == 2) entry += "U";
             if (inp.SuperJustDownFrames == 2) entry += "I";
             if (inp.Special && !inp.PrevSpecial) entry += "O";
             if (inp.Wankai && !inp.PrevWankai) entry += "P";
-            if (string.IsNullOrEmpty(entry)) return;
-            if (InputHistory.Count == 0 || InputHistory[InputHistory.Count - 1] != entry)
+            if (entry == _lastTrainingInput) return;
+            _lastTrainingInput = entry;
+            if (entry.Length > 0)
             {
                 InputHistory.Add(entry);
                 if (InputHistory.Count > 12) InputHistory.RemoveAt(0);

@@ -32,7 +32,11 @@ C# + UGUI + 2D SpriteRenderer port of **Bleach vs Naruto v3.7 Alpha** (`MiokoTec
 - `F5`: Reset positions, HP, Qi, and Energy
 
 ### Android Touch Controls
-Automatic virtual D-pad + action pad on mobile platforms (or toggled manually in **Settings -> Touch Virtual Pad**).
+The virtual pad appears automatically on mobile. On desktop, enable **Settings → Touch Virtual Pad** to preview it. Hold a direction with one finger and tap an action with another. Slide between buttons to change actions. Tap **JUMP** twice for a double jump or hold **Down** and tap **JUMP** to drop through a platform.
+
+Use **Ⅱ** or the Android Back button to pause. Training also offers **Cycle Dummy**, **Toggle Hitboxes** and **Reset Positions** in the pause menu. Switching apps pauses the fight. Resume explicitly to continue.
+
+Character selection starts with playable entries. **Auto-pick remaining** keeps the selected team members. In campaign modes, **Rematch** repeats the current stage and **Continue** advances after a win.
 
 ## Expanding the Roster & Re-extracting Assets
 

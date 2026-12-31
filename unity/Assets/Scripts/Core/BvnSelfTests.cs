@@ -19,6 +19,9 @@ namespace Bvn.Core
             TestMissionAndMusouParsing(failures);
             TestAiHurtBreakInput(failures);
             TestCameraAspectAndEntityLifecycles(failures);
+            TestInputAndAnimation(failures);
+            TestHitWindowsAndWaves(failures);
+            TestTeamAndCampaign(failures);
             return failures;
         }
 
@@ -38,7 +41,7 @@ namespace Bvn.Core
             if (withIdleHitbox)
                 idleFrame.Hits["k1atm"] = new FloatRect(-5, -55, 65, 45);
 
-            return new FighterBundleData
+            var bundle = new FighterBundleData
             {
                 Pack = comicType == 1 ? "naruto_test" : "ichigo_test",
                 Variants =
@@ -66,6 +69,152 @@ namespace Bvn.Core
                     }
                 }
             };
+            var timeline = bundle.Mcs[1];
+            foreach (var frame in timeline.Frames)
+                foreach (var label in frame.Labels) timeline.LabelToFrame[label] = frame.FrameNumber;
+            return bundle;
+        }
+
+        private static MatchSetup Duel(GameMode mode, FighterBundleData fighter)
+        {
+            return new MatchSetup
+            {
+                Mode = mode,
+                Map = new MapBundleData { P1X = 300, P2X = 336, P1Y = 540, P2Y = 540, PlayerBottom = 540 },
+                P1Team = { (fighter, "v1", null) },
+                P2Team = { (MakeTestBundle(1), "v1", null) }
+            };
+        }
+
+        private static void Tick(MatchEngine engine, int count)
+        {
+            for (int i = 0; i < count; i++) engine.StepSimulation(default, default);
+        }
+
+        private static void TestInputAndAnimation(List<string> failures)
+        {
+            var bundle = MakeTestBundle(0);
+            var timeline = bundle.Mcs[1];
+            timeline.LabelToFrame[FighterSpecialFrame.Walk] = 2;
+            timeline.Frames[1].Labels.Add(FighterSpecialFrame.Walk);
+            var engine = new MatchEngine(Duel(GameMode.Training, bundle));
+            Tick(engine, 90);
+            Assert(engine.P1.CurrentFrame == 1, "Idle advanced into a different move", failures);
+            var tap = new InputSnapshot { Jump = true }.WithPendingButtons(default);
+            engine.StepSimulation(tap, default);
+            Tick(engine, 6);
+            Assert(engine.P1.Action.JumpTimes == 1 && engine.P1.IsInAir, "One tap consumed the air jump", failures);
+            engine.StepSimulation(tap, default);
+            Assert(engine.P1.Action.JumpTimes == 0 && engine.P1.VecY < 0, "Second tap did not trigger air jump", failures);
+            Assert(engine.InputHistory.Count == 2 && engine.InputHistory[1] == "K", "Repeated training taps missing", failures);
+            Tick(engine, 140);
+            Assert(!engine.P1.IsInAir && engine.P1.Action.JumpTimes == 2, "Landing did not restore both jumps", failures);
+            engine.StartBlackBackPause(1, 20, null, 0, 0, 1);
+            engine.ResetTrainingPositions();
+            Assert(!engine.IsBlackBackPaused && engine.InputHistory.Count == 0, "Training reset kept stale input or freeze", failures);
+
+            bundle.Variants[0].StartFrame = 1;
+            bundle.Variants.Add(new FighterVariantData { Id = "v2", McId = 1, StartFrame = 2 });
+            bundle.Variants.Add(new FighterVariantData { Id = "v3", McId = 1, StartFrame = 3 });
+            engine.P1.CallMethod("doWanKai", new List<object>());
+            Assert(engine.P1.VariantId == "v2", "Implicit transformation did not choose the next form", failures);
+            engine.P1.CallMethod("doWanKai", new List<object> { 4 });
+            Assert(engine.P1.VariantId == "v3", "Explicit transformation used a relative frame", failures);
+            engine.P1.CallMethod("parent.gotoAndStop", new List<object> { 5 });
+            Assert(engine.P1.Playing && engine.P1.ActionState == FighterActionState.Normal, "Unavailable parent pose froze the fighter", failures);
+        }
+
+        private static void TestHitWindowsAndWaves(List<string> failures)
+        {
+            var fighter = MakeTestBundle(0, true);
+            var duel = new MatchEngine(Duel(GameMode.SingleVsPeople, fighter));
+            duel.SkipIntro();
+            Tick(duel, 5);
+            Assert(duel.P2.Hp == duel.P2.HpMax - 50, "Held hit region applied more than once", failures);
+            var boxes = fighter.Mcs[1].Frames[0].Hits;
+            var region = boxes["k1atm"];
+            boxes.Clear();
+            Tick(duel, 1);
+            boxes["k1atm"] = region;
+            Tick(duel, 1);
+            Assert(duel.P2.Hp == duel.P2.HpMax - 100, "New hit region could not hit again", failures);
+
+            var setup = Duel(GameMode.MusouArcade, fighter);
+            setup.MusouMission = new MusouMissionData();
+            for (int i = 0; i < 2; i++)
+                setup.MusouMission.Waves.Add(new MusouWaveData { Enemies = { new MusouEnemySpawn { Amount = 2, Hp = 20 } } });
+            var wave = new MatchEngine(setup);
+            wave.SkipIntro();
+            wave.P2.X = wave.ExtraEnemies[0].X = 336;
+            Tick(wave, 1);
+            Assert(wave.MusouWave == 2 && wave.P2.IsAlive && wave.ExtraEnemies.Count == 1,
+                "One attack must finish both targets before the next wave spawns", failures);
+            var survivor = wave.ExtraEnemies[0];
+            wave.P2.LoseHp(1000);
+            wave.P1.CurrentFrame = 2;
+            Tick(wave, 3);
+            Assert(wave.P2 == survivor && wave.GetOpponent(wave.P1) == survivor, "A defeated target remained selected", failures);
+            survivor.LoseHp(1000);
+            Tick(wave, 90);
+            Assert(wave.Phase == MatchPhase.MatchEnd && wave.WinnerTeam == 1, "Final wave did not finish the mission", failures);
+
+            var loss = new MatchEngine(setup);
+            loss.SkipIntro();
+            Tick(loss, 1);
+            loss.P1.LoseHp(10000);
+            Tick(loss, 300);
+            Assert(loss.Phase == MatchPhase.MatchEnd && loss.WinnerTeam == 2, "Musou loss started a second duel round", failures);
+        }
+
+        private static void TestTeamAndCampaign(List<string> failures)
+        {
+            var fighter = MakeTestBundle(0);
+            var setup = Duel(GameMode.TeamVsPeople, fighter);
+            setup.Settings.RoundTimeSec = 1;
+            setup.P2Team.Add((fighter, "v1", null));
+            setup.P1Team.Add((fighter, "v1", null));
+            var team = new MatchEngine(setup);
+            team.SkipIntro();
+            team.P1.Hp = 450;
+            team.P2.Hp = 150;
+            Tick(team, 201);
+            Assert(team.P2TeamCursor == 1 && team.P1.Hp == 600, "Timeout did not rotate the loser and preserve winner HP", failures);
+            team.SkipIntro();
+            Tick(team, 1);
+            team.P1.LoseHp(1000);
+            Tick(team, 240);
+            Assert(team.P1TeamCursor == 1 && team.P1.Hp == team.P1.HpMax, "Replacement inherited a teammate's HP", failures);
+
+            var cat = new CatalogData();
+            for (int i = 0; i < 6; i++) cat.Fighters.Add(new CatalogVariantEntry { Id = "f" + i, Pack = "p" + i, Extracted = true });
+            cat.Assists.Add(new CatalogVariantEntry { Id = "a", Pack = "a", Extracted = true });
+            cat.Maps.Add(new CatalogMapEntry { Id = "m", Pack = "m", Extracted = true });
+            var flow = new GameFlowController(cat, new SaveProfile());
+            flow.StartModeSelection(GameMode.TeamVsCpu);
+            flow.TrySelectFighter(cat.Fighters[4]);
+            flow.EnsureSelectionsFilled();
+            Assert(flow.P1FighterPicks[0] == cat.Fighters[4] && flow.P1FighterPicks.Count == 3 && flow.P2FighterPicks.Count == 3,
+                "Auto-pick erased a manual pick or left an incomplete team", failures);
+            flow.StartModeSelection(GameMode.SingleArcade);
+            flow.EnterBattle();
+            var opponent = flow.P2FighterPicks[0];
+            flow.OnMatchFinished(1);
+            flow.EnterBattle();
+            Assert(flow.ArcadeStageIndex == 0 && flow.P2FighterPicks[0] == opponent, "Rematch changed stage", failures);
+            flow.OnMatchFinished(1);
+            Assert(flow.ArcadeScore == 1000, "Replaying a stage awarded duplicate score", failures);
+            for (int i = 1; i < flow.TotalArcadeStages && flow.AdvanceStage(); i++)
+            {
+                flow.EnterBattle();
+                flow.OnMatchFinished(1);
+            }
+            Assert(!flow.AdvanceStage(), "Campaign advanced past its last stage", failures);
+            Assert(flow.ArcadeStageIndex == flow.TotalArcadeStages - 1 && flow.Profile.ArcadeHighScore == 1000 * flow.TotalArcadeStages,
+                "Final stage was missing from the score or still offered continue", failures);
+            flow.CurrentEnemyHpRate = 2;
+            flow.CurrentEnemyAttackRate = 3;
+            flow.StartModeSelection(GameMode.SingleVsPeople);
+            Assert(flow.CurrentEnemyAttackRate == 1 && flow.CurrentEnemyHpRate == 1, "Versus inherited campaign multipliers", failures);
         }
 
         private static void TestJsonRoundtrip(List<string> failures)
@@ -73,6 +222,13 @@ namespace Bvn.Core
             var profile = new SaveProfile { AiLevel = 5, ClassicMode = true, BgmVolume = 0.4f };
             var back = SaveProfile.FromJson(profile.ToJson());
             Assert(back.AiLevel == 5 && back.ClassicMode, "SaveProfile roundtrip failed", failures);
+            var invalid = SaveProfile.FromJson("{\"hpRate\":0,\"roundTimeSec\":0,\"aiLevel\":-1,\"arcadeHighScore\":5000}");
+            Assert(invalid.HpRate == 1 && invalid.RoundTimeSec == 60 && invalid.AiLevel == 3 && invalid.ArcadeHighScore == 5000,
+                "Invalid settings should not prevent a fight or erase the saved score", failures);
+            bool rejected = false;
+            try { JsonMini.Parse("[?]"); }
+            catch (FormatException) { rejected = true; }
+            Assert(rejected, "Invalid JSON value was accepted", failures);
         }
 
         private static void TestTimelineVm(List<string> failures)

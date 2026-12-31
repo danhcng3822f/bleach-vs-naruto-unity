@@ -32,6 +32,19 @@ namespace Bvn.Core
         public int SkillJustDownFrames;
         public int SuperJustDownFrames;
 
+        // Keep short taps until the next fixed step on high-refresh displays.
+        public InputSnapshot WithPendingButtons(InputSnapshot latest)
+        {
+            latest.Attack |= Attack;
+            latest.Jump |= Jump;
+            latest.Dash |= Dash;
+            latest.Skill |= Skill;
+            latest.SuperSkill |= SuperSkill;
+            latest.Special |= Special;
+            latest.Wankai |= Wankai;
+            return latest;
+        }
+
         public void BeginTick(in InputSnapshot prev)
         {
             PrevAttack = prev.Attack;

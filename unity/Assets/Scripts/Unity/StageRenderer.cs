@@ -81,6 +81,9 @@ namespace Bvn.UnityLayer
         private Sprite _slashSprite;
         private Material _addMaterial;
         private int _frameParity;
+        private int _lastPlayerId;
+        private readonly HashSet<int> _liveIds = new HashSet<int>();
+        private readonly List<int> _expired = new List<int>();
 
         public StageRenderer(Transform parent, Camera cam, BvnAssetLoader loader, AudioController audio)
         {
@@ -169,6 +172,7 @@ namespace Bvn.UnityLayer
             _stageRoot = new GameObject("Arena");
             _stageRoot.transform.SetParent(_root, false);
 
+            _lastPlayerId = engine.P1?.EntityId ?? 0;
             var map = engine.Map;
             _bgMeta = map.Layers.TryGetValue("bg", out var bm) ? bm : null;
             _mapMeta = map.Layers.TryGetValue("map", out var mm) ? mm : null;
@@ -195,6 +199,7 @@ namespace Bvn.UnityLayer
         {
             if (_stageRoot != null) UnityEngine.Object.Destroy(_stageRoot);
             _stageRoot = null;
+            _cutInTimer = _shineTimer = _frameParity = 0;
             _cutInFrameSr = null;
             _blackBackPaused = false;
             _mobSrs.Clear();
@@ -246,6 +251,7 @@ namespace Bvn.UnityLayer
         public void RenderFrame(MatchEngine engine)
         {
             if (_stageRoot == null || engine == null) return;
+            if (_lastPlayerId != (engine.P1?.EntityId ?? 0)) BuildStage(engine);
             _frameParity++;
 
             // Sync camera aspect into Core camera so 16:9+ viewports never show stage borders
@@ -274,8 +280,9 @@ namespace Bvn.UnityLayer
                 float bgW = _bgMeta != null && _bgMeta.W > 0 ? _bgMeta.W : _bgSr.sprite.rect.width;
                 float bgH = _bgMeta != null && _bgMeta.H > 0 ? _bgMeta.H : _bgSr.sprite.rect.height;
                 const float overscan = 1.08f;
-                float targetW = camHalfW * 2f * overscan;
-                float targetH = camHalfH * 2f * overscan;
+                float scale = Mathf.Max(camHalfW * 2f / bgW, camHalfH * 2f / bgH) * overscan;
+                float targetW = bgW * scale;
+                float targetH = bgH * scale;
                 float maxParallaxX = (targetW - camHalfW * 2f) * 0.45f;
                 float stageMidX = (camCtrl.StageLeft + camCtrl.StageRight) * 0.5f;
                 float parallaxX = Mathf.Clamp((camX - stageMidX) * 0.12f, -maxParallaxX, maxParallaxX);
@@ -289,10 +296,13 @@ namespace Bvn.UnityLayer
             }
 
             // Fighters
+            _liveIds.Clear();
             RenderFighter(_p1Sr, engine.P1);
             RenderFighter(_p2Sr, engine.P2);
             foreach (var mob in engine.ExtraEnemies)
             {
+                if (!mob.IsAlive) continue;
+                _liveIds.Add(mob.EntityId);
                 if (!_mobSrs.TryGetValue(mob.EntityId, out var msr))
                 {
                     msr = CreateEntitySr($"Mob_{mob.EntityId}", 8);
@@ -301,11 +311,16 @@ namespace Bvn.UnityLayer
                 RenderFighter(msr, mob);
             }
 
+            CleanupStale(_mobSrs, _liveIds);
+            if (engine.P1 != null) _liveIds.Add(engine.P1.EntityId);
+            if (engine.P2 != null) _liveIds.Add(engine.P2.EntityId);
+            ClearDepartedFighters();
+
             // Projectiles / Attackers
-            var activeProjIds = new HashSet<int>();
+            _liveIds.Clear();
             foreach (var p in engine.Projectiles)
             {
-                activeProjIds.Add(p.EntityId);
+                _liveIds.Add(p.EntityId);
                 if (!_projSrs.TryGetValue(p.EntityId, out var sr))
                 {
                     sr = CreateEntitySr($"Proj_{p.EntityId}", 15);
@@ -319,13 +334,13 @@ namespace Bvn.UnityLayer
                 sr.transform.position = new Vector3(p.X, -p.Y, 0f);
                 sr.transform.localScale = new Vector3(p.Direct, 1f, 1f);
             }
-            CleanupStale(_projSrs, activeProjIds);
+            CleanupStale(_projSrs, _liveIds);
 
             // Assisters
-            var activeAstIds = new HashSet<int>();
+            _liveIds.Clear();
             foreach (var a in engine.Assisters)
             {
-                activeAstIds.Add(a.EntityId);
+                _liveIds.Add(a.EntityId);
                 if (!_assistSrs.TryGetValue(a.EntityId, out var sr))
                 {
                     sr = CreateEntitySr($"Assist_{a.EntityId}", 14);
@@ -336,7 +351,7 @@ namespace Bvn.UnityLayer
                 sr.transform.position = new Vector3(a.X, -a.Y, 0f);
                 sr.transform.localScale = new Vector3(a.Direct, 1f, 1f);
             }
-            CleanupStale(_assistSrs, activeAstIds);
+            CleanupStale(_assistSrs, _liveIds);
 
             // Visual event consumption
             ConsumeVisualEvents(engine, camX, camY, zoom, camHalfW, camHalfH);
@@ -775,12 +790,34 @@ namespace Bvn.UnityLayer
             _debugBoxes.Add(go);
         }
 
-        private static void CleanupStale(Dictionary<int, SpriteRenderer> map, HashSet<int> alive)
+        private void ClearDepartedFighters()
         {
-            var rm = new List<int>();
-            foreach (var kv in map)
-                if (!alive.Contains(kv.Key)) { UnityEngine.Object.Destroy(kv.Value.gameObject); rm.Add(kv.Key); }
-            foreach (var id in rm) map.Remove(id);
+            _expired.Clear();
+            foreach (int id in _entityPositions.Keys)
+                if (!_liveIds.Contains(id)) _expired.Add(id);
+            foreach (int id in _expired)
+            {
+                if (_entitySpecialVfx.TryGetValue(id, out var effect)) UnityEngine.Object.Destroy(effect.Go);
+                if (_entityBuffAuras.TryGetValue(id, out var auras))
+                    foreach (var aura in auras.Values) UnityEngine.Object.Destroy(aura.Go);
+                _entityPositions.Remove(id);
+                _entityTint.Remove(id);
+                _entityShadows.Remove(id);
+                _entitySpecialVfx.Remove(id);
+                _entityBuffAuras.Remove(id);
+            }
+        }
+
+        private void CleanupStale(Dictionary<int, SpriteRenderer> map, HashSet<int> alive)
+        {
+            _expired.Clear();
+            foreach (int id in map.Keys)
+                if (!alive.Contains(id)) _expired.Add(id);
+            foreach (int id in _expired)
+            {
+                UnityEngine.Object.Destroy(map[id].gameObject);
+                map.Remove(id);
+            }
         }
     }
 }

@@ -49,6 +49,9 @@ namespace Bvn.Core
 
         public int ArcadeStageIndex;
         public int ArcadeScore;
+        public bool CanContinue { get; private set; }
+        private bool _stageScored;
+        private bool IsCampaign => GameModeUtil.IsArcade(SelectedMode) || SelectedMode == GameMode.MusouArcade;
         public float CurrentEnemyAttackRate = 1f;
         public float CurrentEnemyHpRate = 1f;
         public MusouMissionData CurrentMusouMission;
@@ -73,30 +76,9 @@ namespace Bvn.Core
         {
             P1FighterPicks.Clear();
             P2FighterPicks.Clear();
-            CatalogVariantEntry firstExtracted = null;
-            CatalogVariantEntry secondExtracted = null;
-            foreach (var f in Catalog.Fighters)
-            {
-                if (!f.Extracted) continue;
-                if (firstExtracted == null) firstExtracted = f;
-                else if (secondExtracted == null && f.Pack != firstExtracted.Pack) { secondExtracted = f; break; }
-            }
-            if (firstExtracted != null) P1FighterPicks.Add(firstExtracted);
-            if (secondExtracted != null) P2FighterPicks.Add(secondExtracted);
-            else if (firstExtracted != null) P2FighterPicks.Add(firstExtracted);
-
-            foreach (var a in Catalog.Assists)
-            {
-                if (!a.Extracted) continue;
-                if (P1AssistPick == null) P1AssistPick = a;
-                else { P2AssistPick = a; break; }
-            }
-            if (P2AssistPick == null) P2AssistPick = P1AssistPick;
-
-            foreach (var m in Catalog.Maps)
-            {
-                if (m.Extracted) { SelectedMap = m; break; }
-            }
+            P1AssistPick = P2AssistPick = null;
+            SelectedMap = null;
+            EnsureSelectionsFilled();
         }
 
         public void GoToTitle()
@@ -120,6 +102,10 @@ namespace Bvn.Core
             SelectedMode = mode;
             ArcadeStageIndex = 0;
             ArcadeScore = 0;
+            CanContinue = _stageScored = false;
+            CurrentEnemyAttackRate = CurrentEnemyHpRate = 1f;
+            CurrentMusouMission = null;
+            SelectedMap = null;
             P1FighterPicks.Clear();
             P2FighterPicks.Clear();
             P1AssistPick = null;
@@ -193,7 +179,7 @@ namespace Bvn.Core
 
         public bool TrySelectMap(CatalogMapEntry mapEntry)
         {
-            if (mapEntry == null) return false;
+            if (SelectStage != SelectStep.Map || mapEntry == null) return false;
             if (!mapEntry.Extracted)
             {
                 StatusToast = $"Map '{mapEntry.Pack}' not extracted yet — run import_bvn.py --maps {mapEntry.Pack}";
@@ -304,37 +290,62 @@ namespace Bvn.Core
         public void EnterBattle()
         {
             EnsureSelectionsFilled();
+            CanContinue = false;
             Screen = GameScreen.Battle;
         }
 
         public void OnMatchFinished(int winnerTeam)
         {
-            if (GameModeUtil.IsArcade(SelectedMode) && winnerTeam == 1 && ArcadeStageIndex + 1 < TotalArcadeStages)
+            Screen = GameScreen.Victory;
+            CanContinue = IsCampaign && winnerTeam == 1 && ArcadeStageIndex + 1 < TotalArcadeStages;
+            if (winnerTeam != 1 || _stageScored) return;
+            _stageScored = true;
+            if (GameModeUtil.IsArcade(SelectedMode))
             {
                 ArcadeScore += 1000;
-                if (ArcadeScore > Profile.ArcadeHighScore) Profile.ArcadeHighScore = ArcadeScore;
-                ArcadeStageIndex++;
-                PopulateArcadeOrMusouOpponents();
-                Screen = GameScreen.Victory;
-                return;
+                Profile.ArcadeHighScore = Math.Max(Profile.ArcadeHighScore, ArcadeScore);
             }
-            if (SelectedMode == GameMode.MusouArcade && winnerTeam == 1)
+            if (SelectedMode == GameMode.MusouArcade)
             {
-                int waves = CurrentMusouMission != null && CurrentMusouMission.Waves.Count > 0
-                    ? CurrentMusouMission.Waves.Count : 5;
+                int waves = CurrentMusouMission?.Waves.Count > 0 ? CurrentMusouMission.Waves.Count : 5;
                 Profile.MusouBestWave = Math.Max(Profile.MusouBestWave, waves);
             }
-            Screen = GameScreen.Victory;
+        }
+
+        public bool AdvanceStage()
+        {
+            if (Screen != GameScreen.Victory || !CanContinue) return false;
+            CanContinue = _stageScored = false;
+            ArcadeStageIndex++;
+            PopulateArcadeOrMusouOpponents();
+            return true;
+        }
+
+        private void FillRoster(List<CatalogVariantEntry> picks, List<CatalogVariantEntry> available, int offset)
+        {
+            if (available.Count == 0) return;
+            for (int i = 0; i < available.Count && picks.Count < RequiredTeamSize; i++)
+            {
+                var next = available[(offset + i) % available.Count];
+                if (!picks.Exists(p => p.Pack == next.Pack)) picks.Add(next);
+            }
+            while (picks.Count < RequiredTeamSize) picks.Add(available[(offset + picks.Count) % available.Count]);
         }
 
         public void EnsureSelectionsFilled()
         {
-            if (P1FighterPicks.Count == 0 || P2FighterPicks.Count == 0 || SelectedMap == null)
-                PickDefaults();
-            if (P1AssistPick == null)
-                foreach (var a in Catalog.Assists) if (a.Extracted) { P1AssistPick = a; break; }
-            if (P2AssistPick == null)
-                P2AssistPick = P1AssistPick;
+            if (P1FighterPicks.Count < RequiredTeamSize || P2FighterPicks.Count < RequiredTeamSize)
+            {
+                var available = Catalog.Fighters.FindAll(f => f.Extracted);
+                FillRoster(P1FighterPicks, available, 0);
+                if ((IsCampaign || SelectedMode == GameMode.Survivor) && P2FighterPicks.Count == 0)
+                    PopulateArcadeOrMusouOpponents();
+                int offset = available.FindIndex(f => !P1FighterPicks.Exists(p => p.Pack == f.Pack));
+                FillRoster(P2FighterPicks, available, Math.Max(0, offset));
+            }
+            P1AssistPick ??= Catalog.Assists.Find(a => a.Extracted);
+            P2AssistPick ??= Catalog.Assists.Find(a => a.Extracted && a != P1AssistPick) ?? P1AssistPick;
+            SelectedMap ??= Catalog.Maps.Find(m => m.Extracted);
         }
     }
 }

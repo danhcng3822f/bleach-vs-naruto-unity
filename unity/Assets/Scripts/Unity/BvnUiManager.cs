@@ -23,10 +23,15 @@ namespace Bvn.UnityLayer
         private int _lastWinnerTeam = 1;
 
         private Canvas _canvas;
+        private Rect _safeArea;
+        private Vector2 _screenSize;
+        private RectTransform _safeRoot;
         private GameObject _menuRoot;
         private GameObject _hudRoot;
         private GameObject _pauseRoot;
+        private GameObject _trainingControls;
         private GameObject _touchRoot;
+        private readonly List<(Image image, Action<bool> set)> _pad = new List<(Image, Action<bool>)>();
 
         // Battle HUD dynamic widgets
         private Image _p1FaceImg;
@@ -82,7 +87,7 @@ namespace Bvn.UnityLayer
         private GameScreen _builtScreen = (GameScreen)(-1);
         private SelectStep _builtSelectStep = (SelectStep)(-1);
         private int _catalogPage;
-        private bool _filterExtractedOnly;
+        private bool _filterExtractedOnly = true;
         public bool IsPaused { get; private set; }
 
         public BvnUiManager(BvnGameRoot root, BvnAssetLoader loader, AudioController audio)
@@ -115,14 +120,14 @@ namespace Bvn.UnityLayer
             var scaler = cGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             cGo.AddComponent<GraphicRaycaster>();
 
-            _menuRoot = CreatePanel(cGo.transform, "MenuRoot", Color.clear);
-            _hudRoot = CreatePanel(cGo.transform, "HudRoot", Color.clear);
-            _pauseRoot = CreatePanel(cGo.transform, "PauseRoot", new Color(0f, 0f, 0f, 0.72f));
-            _touchRoot = CreatePanel(cGo.transform, "TouchPad", Color.clear);
+            _safeRoot = CreatePanel(cGo.transform, "SafeArea", Color.clear).GetComponent<RectTransform>();
+            _menuRoot = CreatePanel(_safeRoot, "MenuRoot", Color.clear);
+            _hudRoot = CreatePanel(_safeRoot, "HudRoot", Color.clear);
+            _pauseRoot = CreatePanel(_safeRoot, "PauseRoot", new Color(0f, 0f, 0f, 0.72f));
+            _touchRoot = CreatePanel(_safeRoot, "TouchPad", Color.clear);
 
             BuildBattleHud();
             BuildPauseOverlay();
@@ -132,8 +137,25 @@ namespace Bvn.UnityLayer
             _touchRoot.SetActive(false);
         }
 
+        private void FitSafeArea()
+        {
+            var size = new Vector2(Screen.width, Screen.height);
+            var area = Screen.safeArea;
+            if (size == _screenSize && area == _safeArea) return;
+            if (area.width <= 0 || area.height <= 0 || size.x <= 0 || size.y <= 0) return;
+            _screenSize = size;
+            _safeArea = area;
+            float scale = Mathf.Min(area.width / 1280f, area.height / 720f);
+            float canvasScale = Mathf.Min(size.x / 1280f, size.y / 720f);
+            _safeRoot.anchorMin = _safeRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            _safeRoot.anchoredPosition = (area.center - size * 0.5f) / canvasScale;
+            _safeRoot.sizeDelta = area.size / scale;
+            _safeRoot.localScale = Vector3.one * (scale / canvasScale);
+        }
+
         public void SyncScreen(GameFlowController flow, MatchEngine engine)
         {
+            FitSafeArea();
             if (_builtScreen != flow.Screen || (flow.Screen == GameScreen.Select && _builtSelectStep != flow.SelectStage))
             {
                 RebuildMenuForScreen(flow);
@@ -143,7 +165,9 @@ namespace Bvn.UnityLayer
             _menuRoot.SetActive(!inBattle);
             _hudRoot.SetActive(inBattle);
             _pauseRoot.SetActive(inBattle && IsPaused);
-            bool showTouch = inBattle && !IsPaused && (Application.isMobilePlatform || flow.Profile.TouchControlsEnabled);
+            _trainingControls.SetActive(flow.SelectedMode == GameMode.Training);
+            bool showTouch = inBattle && !IsPaused && !GameModeUtil.IsWatch(flow.SelectedMode) &&
+                             (Application.isMobilePlatform || flow.Profile.TouchControlsEnabled);
             _touchRoot.SetActive(showTouch);
 
             if (inBattle && engine != null)
@@ -158,19 +182,22 @@ namespace Bvn.UnityLayer
 
         public void TogglePause()
         {
-            IsPaused = !IsPaused;
-            _pauseRoot.SetActive(IsPaused);
+            SetPaused(!IsPaused);
             if (IsPaused) _audio.PlayUiConfirm();
         }
 
         public void SetPaused(bool paused)
         {
+            _root.InputDriver.ClearTouch();
             IsPaused = paused;
             _pauseRoot.SetActive(paused);
+            if (paused) _touchRoot.SetActive(false);
         }
 
         private void RebuildMenuForScreen(GameFlowController flow)
         {
+            if (_builtScreen != flow.Screen || (_builtSelectStep != flow.SelectStage && (int)_builtSelectStep >= 0))
+                _catalogPage = 0;
             _builtScreen = flow.Screen;
             _builtSelectStep = flow.SelectStage;
             ClearChildren(_menuRoot.transform);
@@ -201,7 +228,7 @@ namespace Bvn.UnityLayer
             Color darkCol = new Color(0.10f, 0.12f, 0.18f, 0.90f);
 
             CreateMenuBtn(_menuRoot.transform, "START GAME / PLAY", new Vector2(0, y), new Vector2(360, 48), primaryCol, () => { _audio.PlayUiConfirm(); flow.GoToModeSelect(); });
-            CreateMenuBtn(_menuRoot.transform, "QUICK VERSUS (ICHIGO vs SASUKE)", new Vector2(0, y - step), new Vector2(360, 44), accentCol, () =>
+            CreateMenuBtn(_menuRoot.transform, "QUICK VERSUS", new Vector2(0, y - step), new Vector2(360, 44), accentCol, () =>
             {
                 _audio.PlayUiConfirm();
                 flow.StartModeSelection(GameMode.SingleVsCpu);
@@ -214,7 +241,7 @@ namespace Bvn.UnityLayer
             CreateMenuBtn(_menuRoot.transform, "CREDITS", new Vector2(0, y - step * 5f), new Vector2(360, 40), darkCol, () => { _audio.PlayUiConfirm(); flow.OpenCredits(); });
 
             CreateBannerText(_menuRoot.transform,
-                $"Roster Catalog: {flow.Catalog.Fighters.Count} Fighters  |  {flow.Catalog.Assists.Count} Assists  |  {flow.Catalog.Maps.Count} Stages",
+                $"Available: {flow.Catalog.Fighters.FindAll(f => f.Extracted).Count} Fighters  |  {flow.Catalog.Assists.FindAll(a => a.Extracted).Count} Assists  |  {flow.Catalog.Maps.FindAll(m => m.Extracted).Count} Stages",
                 new Vector2(0, -322), 15, new Color(0.75f, 0.88f, 1f));
         }
 
@@ -276,14 +303,16 @@ namespace Bvn.UnityLayer
                 $"P1: [{p1Str}] + {flow.P1AssistPick?.Id ?? "-"}   |   P2: [{p2Str}] + {flow.P2AssistPick?.Id ?? "-"}   |   Stage: {flow.SelectedMap?.Id ?? "-"}",
                 new Vector2(0, 286), 15, new Color(0.85f, 0.92f, 1f));
 
-            // Filter bar
-            CreateMenuBtn(_menuRoot.transform, _filterExtractedOnly ? "Filter: Extracted Only" : "Filter: Full 3.7 Catalog",
-                new Vector2(-430, 245), new Vector2(240, 34), new Color(0.14f, 0.24f, 0.38f, 0.94f), () =>
-                {
-                    _filterExtractedOnly = !_filterExtractedOnly;
-                    _catalogPage = 0;
-                    _builtSelectStep = (SelectStep)(-1);
-                });
+            if (flow.SelectStage != SelectStep.Ready)
+            {
+                CreateMenuBtn(_menuRoot.transform, _filterExtractedOnly ? "SHOW FULL CATALOG" : "SHOW PLAYABLE ONLY",
+                    new Vector2(0, 244), new Vector2(260, 40), new Color(0.14f, 0.24f, 0.38f, 0.94f), () =>
+                    {
+                        _filterExtractedOnly = !_filterExtractedOnly;
+                        _catalogPage = 0;
+                        _builtSelectStep = (SelectStep)(-1);
+                    });
+            }
 
             if (flow.SelectStage == SelectStep.Ready)
             {
@@ -314,12 +343,15 @@ namespace Bvn.UnityLayer
             var toastGo = CreateTextObj(_menuRoot.transform, "Toast", "", new Vector2(0, -290), new Vector2(960, 32), 16, new Color(1f, 0.45f, 0.35f), TextAnchor.MiddleCenter);
             _toastTxt = toastGo.GetComponent<Text>();
 
-            CreateMenuBtn(_menuRoot.transform, "AUTO-PICK REMAINING", new Vector2(360, -320), new Vector2(240, 40), new Color(0.14f, 0.42f, 0.30f, 0.94f), () =>
+            if (flow.SelectStage != SelectStep.Ready)
             {
-                _audio.PlayUiConfirm();
-                flow.EnsureSelectionsFilled();
-                _root.StartBattleFromFlow();
-            });
+                CreateMenuBtn(_menuRoot.transform, "AUTO-PICK REMAINING", new Vector2(360, -320), new Vector2(240, 40), new Color(0.14f, 0.42f, 0.30f, 0.94f), () =>
+                {
+                    _audio.PlayUiConfirm();
+                    flow.EnsureSelectionsFilled();
+                    _root.StartBattleFromFlow();
+                });
+            }
             CreateMenuBtn(_menuRoot.transform, "BACK", new Vector2(-460, -320), new Vector2(180, 40), new Color(0.22f, 0.24f, 0.30f, 0.94f), () =>
             {
                 _audio.PlayUiBack();
@@ -351,9 +383,9 @@ namespace Bvn.UnityLayer
         private void BuildVariantGrid(GameFlowController flow, List<CatalogVariantEntry> items, string kindDir, bool isFighter)
         {
             var filtered = new List<CatalogVariantEntry>();
-            foreach (var it in items)
-                if (!_filterExtractedOnly || it.Extracted) filtered.Add(it);
-            filtered.Sort((a, b) => b.Extracted.CompareTo(a.Extracted));
+            foreach (var it in items) if (it.Extracted) filtered.Add(it);
+            if (!_filterExtractedOnly)
+                foreach (var it in items) if (!it.Extracted) filtered.Add(it);
 
             int perPage = 24;
             int totalPages = Math.Max(1, (filtered.Count + perPage - 1) / perPage);
@@ -372,8 +404,11 @@ namespace Bvn.UnityLayer
                 Color cardBg = entry.Extracted ? new Color(0.09f, 0.17f, 0.28f, 0.94f) : new Color(0.08f, 0.09f, 0.13f, 0.90f);
                 var btn = CreateMenuBtn(_menuRoot.transform, "", pos, new Vector2(176, 90), cardBg, () =>
                 {
-                    if (isFighter) { if (flow.TrySelectFighter(entry)) _audio.PlayUiConfirm(); else _audio.PlayUiBack(); }
-                    else { if (flow.TrySelectAssist(entry)) _audio.PlayUiConfirm(); else _audio.PlayUiBack(); }
+                    var step = flow.SelectStage;
+                    bool ok = isFighter ? flow.TrySelectFighter(entry) : flow.TrySelectAssist(entry);
+                    if (!ok) { _audio.PlayUiBack(); return; }
+                    _audio.PlayUiConfirm();
+                    if (step == flow.SelectStage) _builtSelectStep = (SelectStep)(-1);
                 }, entry.Extracted ? new Color(0.16f, 0.72f, 0.92f, 0.85f) : new Color(0.25f, 0.27f, 0.34f, 0.65f));
 
                 if (entry.Faces.TryGetValue("face", out var faceFile))
@@ -385,8 +420,8 @@ namespace Bvn.UnityLayer
                         imgGo.transform.SetParent(btn.transform, false);
                         var rt = imgGo.AddComponent<RectTransform>();
                         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                        rt.anchoredPosition = new Vector2(-48, 0);
-                        rt.sizeDelta = new Vector2(64, 64);
+                        rt.anchoredPosition = new Vector2(-52, 0);
+                        rt.sizeDelta = new Vector2(56, 56);
                         var im = imgGo.AddComponent<Image>();
                         im.sprite = sp;
                         im.preserveAspect = true;
@@ -394,9 +429,9 @@ namespace Bvn.UnityLayer
                     }
                 }
 
-                string badge = entry.Extracted ? "[READY]" : "[SWF]";
+                string badge = entry.Extracted ? "" : " (unavailable)";
                 Color txtC = entry.Extracted ? new Color(0.95f, 0.98f, 1f) : new Color(0.58f, 0.62f, 0.68f);
-                CreateTextObj(btn.transform, "Name", $"{entry.Name}\n{entry.Id}\n{badge}", new Vector2(30, 0), new Vector2(106, 82), 12, txtC, TextAnchor.MiddleLeft);
+                CreateTextObj(btn.transform, "Name", $"{entry.Name}\n{entry.Id.Replace('_', ' ')}{badge}", new Vector2(35, 0), new Vector2(100, 82), 14, txtC, TextAnchor.MiddleLeft);
             }
 
             BuildPaginationButtons(totalPages, $"Page {_catalogPage + 1}/{totalPages} ({filtered.Count} entries)");
@@ -404,6 +439,7 @@ namespace Bvn.UnityLayer
 
         private void BuildPaginationButtons(int totalPages, string summary)
         {
+            if (totalPages <= 1) return;
             CreateBannerText(_menuRoot.transform, summary, new Vector2(0, -245), 16, Color.white);
             var arrowSp = _loader.LoadUiSprite("select_arrow.png");
             var prevBtn = CreateMenuBtn(_menuRoot.transform, arrowSp == null ? "< PREV" : "PREV", new Vector2(-190, -245), new Vector2(120, 34), new Color(0.14f, 0.20f, 0.30f, 0.94f), () => { _catalogPage = Math.Max(0, _catalogPage - 1); _builtSelectStep = (SelectStep)(-1); });
@@ -489,12 +525,12 @@ namespace Bvn.UnityLayer
             });
             CreateMenuBtn(_menuRoot.transform, $"BGM VOLUME: {Mathf.RoundToInt(p.BgmVolume * 100)}%", new Vector2(-60, -65), new Vector2(380, 46), new Color(0.20f, 0.32f, 0.48f), () =>
             {
-                p.BgmVolume = p.BgmVolume >= 0.95f ? 0f : p.BgmVolume + 0.25f;
+                p.BgmVolume = p.BgmVolume >= 0.95f ? 0f : Mathf.Min(1f, p.BgmVolume + 0.25f);
                 _root.SaveSettings(); _builtScreen = (GameScreen)(-1);
             });
             CreateMenuBtn(_menuRoot.transform, $"SFX VOLUME: {Mathf.RoundToInt(p.SfxVolume * 100)}%", new Vector2(-60, -125), new Vector2(380, 46), new Color(0.20f, 0.32f, 0.48f), () =>
             {
-                p.SfxVolume = p.SfxVolume >= 0.95f ? 0f : p.SfxVolume + 0.25f;
+                p.SfxVolume = p.SfxVolume >= 0.95f ? 0f : Mathf.Min(1f, p.SfxVolume + 0.25f);
                 _root.SaveSettings(); _builtScreen = (GameScreen)(-1);
             });
             CreateMenuBtn(_menuRoot.transform, $"TOUCH VIRTUAL PAD: {(p.TouchControlsEnabled ? "ON" : "AUTO / OFF")}", new Vector2(-60, -185), new Vector2(380, 46), new Color(0.20f, 0.32f, 0.48f), () =>
@@ -545,9 +581,8 @@ namespace Bvn.UnityLayer
                 new Color(0.06f, 0.06f, 0.10f, 0.96f));
             bgGo.transform.localScale = new Vector3(1.06f, 1.06f, 1f);
 
-            bool arcadeMore = GameModeUtil.IsArcade(flow.SelectedMode) && p1Won &&
-                              flow.ArcadeStageIndex > 0 && flow.ArcadeStageIndex < flow.TotalArcadeStages;
-            CreateBannerText(_menuRoot.transform, arcadeMore ? $"STAGE CLEAR! NEXT: STAGE {flow.ArcadeStageIndex + 1}" : "MATCH FINISHED!",
+            bool arcadeMore = flow.CanContinue;
+            CreateBannerText(_menuRoot.transform, arcadeMore ? $"STAGE CLEAR! NEXT: STAGE {flow.ArcadeStageIndex + 2}" : "MATCH FINISHED!",
                 new Vector2(0, 235), 36, new Color(1f, 0.85f, 0.25f));
 
             var winPick = p1Won
@@ -577,7 +612,7 @@ namespace Bvn.UnityLayer
                 CreateMenuBtn(_menuRoot.transform, "CONTINUE TO NEXT STAGE", new Vector2(80, 20), new Vector2(360, 56), new Color(0.85f, 0.28f, 0.14f), () =>
                 {
                     _audio.PlayUiConfirm();
-                    _root.StartBattleFromFlow();
+                    if (flow.AdvanceStage()) _root.StartBattleFromFlow();
                 });
             }
             CreateMenuBtn(_menuRoot.transform, "REMATCH", new Vector2(80, -55), new Vector2(300, 48), new Color(0.18f, 0.42f, 0.70f), () =>
@@ -593,7 +628,7 @@ namespace Bvn.UnityLayer
             CreateMenuBtn(_menuRoot.transform, "RETURN TO TITLE", new Vector2(80, -185), new Vector2(300, 44), new Color(0.22f, 0.22f, 0.28f), () =>
             {
                 _audio.PlayUiBack();
-                flow.GoToTitle();
+                _root.ExitBattleToMenu();
             });
         }
 
@@ -714,14 +749,14 @@ namespace Bvn.UnityLayer
             var pauseGo = new GameObject("Btn_Pause");
             pauseGo.transform.SetParent(topRt, false);
             var pauseRt = pauseGo.AddComponent<RectTransform>();
-            SetPixelRect(pauseRt, 416f, 70f, 36f, 20f);
+            SetPixelRect(pauseRt, 403f, 66f, 60f, 40f);
             var pauseImg = pauseGo.AddComponent<Image>();
             pauseImg.color = new Color(0.08f, 0.12f, 0.18f, 0.82f);
             AddOutline(pauseGo, new Color(0.24f, 0.82f, 0.96f, 0.65f), 1f);
             var pauseBtn = pauseGo.AddComponent<Button>();
             pauseBtn.targetGraphic = pauseImg;
             pauseBtn.onClick.AddListener(TogglePause);
-            CreateTextObj(pauseGo.transform, "Txt", "II", Vector2.zero, new Vector2(36f, 20f), 11, Color.white, TextAnchor.MiddleCenter);
+            CreateTextObj(pauseGo.transform, "Txt", "II", Vector2.zero, new Vector2(60f, 40f), 17, Color.white, TextAnchor.MiddleCenter);
 
             // 2. Combo Counters (Top-Left / Top-Right below portraits, displaying both digits AND official HITS label)
             BuildComboCorner(true, hitsLblSp, out _p1ComboDigitsRoot, out _p1HitsLabelImg, out _p1ComboTxt);
@@ -1120,12 +1155,9 @@ namespace Bvn.UnityLayer
                 if (catEntry.Faces.TryGetValue("face_bar", out var barFile) || catEntry.Faces.TryGetValue("face", out barFile))
                     sp = _loader.LoadFaceSprite("Fighters", fighter.PackId, barFile);
             }
-            if (sp != null)
-            {
-                img.sprite = sp;
-                img.color = Color.white;
-                img.preserveAspect = true;
-            }
+            img.sprite = sp;
+            img.color = sp != null ? Color.white : Color.clear;
+            img.preserveAspect = true;
         }
 
         private void ApplyAssistPortrait(Image img, FighterEntity fighter)
@@ -1187,6 +1219,7 @@ namespace Bvn.UnityLayer
             var rt = go.AddComponent<RectTransform>();
             SetPixelRect(rt, x, yFromTop, w, h);
             var t = go.AddComponent<Text>();
+            t.raycastTarget = false;
             t.font = _font;
             t.text = text;
             t.fontSize = fontSize;
@@ -1211,48 +1244,66 @@ namespace Bvn.UnityLayer
             CreateMenuBtn(_pauseRoot.transform, "RESUME FIGHT", new Vector2(0, 40), new Vector2(280, 48), new Color(0.16f, 0.48f, 0.30f), () => SetPaused(false));
             CreateMenuBtn(_pauseRoot.transform, "RESTART MATCH", new Vector2(0, -25), new Vector2(280, 46), new Color(0.18f, 0.38f, 0.64f), () => { SetPaused(false); _root.StartBattleFromFlow(); });
             CreateMenuBtn(_pauseRoot.transform, "EXIT TO MENU", new Vector2(0, -90), new Vector2(280, 46), new Color(0.62f, 0.18f, 0.16f), () => { SetPaused(false); _root.ExitBattleToMenu(); });
+
+            _trainingControls = CreatePanel(_pauseRoot.transform, "TrainingControls", Color.clear);
+            var buttons = _trainingControls.transform;
+            var size = new Vector2(220, 50);
+            var color = new Color(0.12f, 0.28f, 0.42f);
+            CreateMenuBtn(buttons, "CYCLE DUMMY", new Vector2(-240, -190), size, color, () => _root.Engine.CycleTrainingDummyMode());
+            CreateMenuBtn(buttons, "TOGGLE HITBOXES", new Vector2(0, -190), size, color, () => _root.Engine.ShowHitboxesOverlay = !_root.Engine.ShowHitboxesOverlay);
+            CreateMenuBtn(buttons, "RESET POSITIONS", new Vector2(240, -190), size, color, () => _root.Engine.ResetTrainingPositions());
         }
 
         private void BuildTouchPad()
         {
             var drv = _root.InputDriver;
             // Left D-Pad
-            AddTouchBtn("Left", "◀", new Vector2(-545, -180), new Vector2(68, 68), v => drv.TouchLeft = v);
-            AddTouchBtn("Right", "▶", new Vector2(-415, -180), new Vector2(68, 68), v => drv.TouchRight = v);
-            AddTouchBtn("Up", "▲", new Vector2(-480, -115), new Vector2(68, 68), v => drv.TouchUp = v);
-            AddTouchBtn("Down", "▼", new Vector2(-480, -245), new Vector2(68, 68), v => drv.TouchDown = v);
-
-            // Right 6 Action Buttons + Bankai
-            AddTouchBtn("Atk", "ATK\nJ", new Vector2(360, -210), new Vector2(78, 78), v => drv.TouchAttack = v);
-            AddTouchBtn("Jmp", "JMP\nK", new Vector2(455, -240), new Vector2(72, 72), v => drv.TouchJump = v);
-            AddTouchBtn("Dash", "DASH\nL", new Vector2(545, -210), new Vector2(72, 72), v => drv.TouchDash = v);
-            AddTouchBtn("Skill", "SKL\nU", new Vector2(380, -120), new Vector2(72, 72), v => drv.TouchSkill = v);
-            AddTouchBtn("Bisha", "ULT\nI", new Vector2(468, -140), new Vector2(78, 78), v => drv.TouchSuper = v);
-            AddTouchBtn("Assist", "AST\nO", new Vector2(552, -120), new Vector2(66, 66), v => drv.TouchAssist = v);
-            AddTouchBtn("Wankai", "BNK\nP", new Vector2(468, -56), new Vector2(68, 44), v => drv.TouchWankai = v);
+            AddTouchBtn("Left", "◀", 68, 221, v => drv.TouchLeft = v);
+            AddTouchBtn("Right", "▶", 256, 221, v => drv.TouchRight = v);
+            AddTouchBtn("Up", "▲", 162, 315, v => drv.TouchUp = v);
+            AddTouchBtn("Down", "▼", 162, 127, v => drv.TouchDown = v);
+            AddTouchBtn("Atk", "ATK", 264, 156, v => drv.TouchAttack = v);
+            AddTouchBtn("Jmp", "JUMP", 166, 122, v => drv.TouchJump = v);
+            AddTouchBtn("Dash", "DASH", 68, 156, v => drv.TouchDash = v);
+            AddTouchBtn("Skill", "SKILL", 264, 254, v => drv.TouchSkill = v);
+            AddTouchBtn("Bisha", "ULT", 166, 220, v => drv.TouchSuper = v);
+            AddTouchBtn("Assist", "ASSIST", 68, 254, v => drv.TouchAssist = v);
+            AddTouchBtn("Wankai", "FORM", 166, 318, v => drv.TouchWankai = v);
         }
 
-        private void AddTouchBtn(string name, string label, Vector2 pos, Vector2 size, Action<bool> setter)
+        private void AddTouchBtn(string name, string label, float inset, float y, Action<bool> setter)
         {
-            var go = new GameObject($"Touch_{name}");
-            go.transform.SetParent(_touchRoot.transform, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var img = go.AddComponent<Image>();
-            img.color = new Color(0.18f, 0.22f, 0.30f, 0.48f);
-            CreateTextObj(go.transform, "Txt", label, Vector2.zero, size, 16, new Color(1f, 1f, 1f, 0.9f), TextAnchor.MiddleCenter);
+            bool right = _pad.Count >= 4;
+            var size = new Vector2(90, 90);
+            var img = CreateHudBox(_touchRoot.transform, $"Touch_{name}", Vector2.zero, size, Color.clear);
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(right ? 1 : 0, 0);
+            rt.anchoredPosition = new Vector2(right ? -inset : inset, y);
+            img.raycastTarget = false;
+            CreateTextObj(rt, "Txt", label, Vector2.zero, size, right ? 20 : 30, Color.white, TextAnchor.MiddleCenter);
+            _pad.Add((img, setter));
+        }
 
-            var trig = go.AddComponent<EventTrigger>();
-            var eDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-            eDown.callback.AddListener(_ => setter(true));
-            var eUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-            eUp.callback.AddListener(_ => setter(false));
-            var eExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            eExit.callback.AddListener(_ => setter(false));
-            trig.triggers.Add(eDown);
-            trig.triggers.Add(eUp);
-            trig.triggers.Add(eExit);
+        // Resolve every active contact each render frame so sliding, cancellation and
+        // multiple fingers on one control do not depend on the order of pointer exits.
+        public void SampleTouchPad()
+        {
+            if (!_touchRoot.activeInHierarchy) return;
+            int count = Input.touchCount;
+            foreach (var pad in _pad)
+            {
+                var rt = pad.image.rectTransform;
+                bool pressed = count == 0 && Input.GetMouseButton(0) &&
+                               RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition);
+                for (int i = 0; i < count && !pressed; i++)
+                {
+                    Touch t = Input.GetTouch(i);
+                    pressed = t.phase != TouchPhase.Canceled && t.phase != TouchPhase.Ended &&
+                              RectTransformUtility.RectangleContainsScreenPoint(rt, t.position);
+                }
+                pad.set(pressed);
+                pad.image.color = pressed ? new Color(0.08f, 0.56f, 0.82f, 0.83f) : new Color(0.05f, 0.10f, 0.17f, 0.54f);
+            }
         }
 
         private GameObject CreatePanel(Transform parent, string name, Color c)
@@ -1292,6 +1343,7 @@ namespace Bvn.UnityLayer
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             var t = go.AddComponent<Text>();
+            t.raycastTarget = false;
             t.font = _font;
             t.text = text;
             t.fontSize = fontSize;

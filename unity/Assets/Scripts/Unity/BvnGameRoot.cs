@@ -35,9 +35,16 @@ namespace Bvn.UnityLayer
             var missions = AssetLoader.LoadMissions();
             var musouMissions = AssetLoader.LoadMusouMissions("p1");
             AssetLoader.LoadEffects();
-            var profile = File.Exists(_savePath)
-                ? SaveProfile.FromJson(File.ReadAllText(_savePath))
-                : new SaveProfile();
+            SaveProfile profile;
+            try
+            {
+                profile = File.Exists(_savePath) ? SaveProfile.FromJson(File.ReadAllText(_savePath)) : new SaveProfile();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is FormatException)
+            {
+                Debug.LogWarning($"Could not load {_savePath}, using defaults. {ex.Message}");
+                profile = new SaveProfile();
+            }
 
             Audio = new AudioController(transform, AssetLoader);
             Audio.ApplyVolumes(profile.BgmVolume, profile.SfxVolume);
@@ -58,12 +65,31 @@ namespace Bvn.UnityLayer
             Ui.SyncScreen(Flow, null);
         }
 
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) SuspendBattle();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SuspendBattle();
+        }
+
+        private void SuspendBattle()
+        {
+            if (Flow?.Screen != GameScreen.Battle) return;
+            Ui.SetPaused(true);
+            _accumulator = 0;
+        }
+
         private void Update()
         {
-            if (Flow.Screen == GameScreen.Select && Input.GetKeyDown(KeyCode.Escape))
+            if (Flow.Screen != GameScreen.Battle && Flow.Screen != GameScreen.Title && Input.GetKeyDown(KeyCode.Escape))
             {
                 Audio.PlayUiBack();
-                Flow.GoToModeSelect();
+                if (Flow.Screen == GameScreen.Select) Flow.GoToModeSelect();
+                else if (Flow.Screen == GameScreen.Victory) ExitBattleToMenu();
+                else Flow.GoToTitle();
                 Ui.SyncScreen(Flow, Engine);
                 return;
             }
@@ -87,15 +113,15 @@ namespace Bvn.UnityLayer
                         if (Input.GetKeyDown(KeyCode.F5)) Engine.ResetTrainingPositions();
                     }
 
-                    _accumulator += Time.unscaledDeltaTime;
+                    Ui.SampleTouchPad();
+                    InputDriver.Capture();
                     const float fixedDt = 1f / BvnConfig.FpsGame;
-                    int maxSteps = 4;
-                    while (_accumulator >= fixedDt && maxSteps-- > 0)
+                    _accumulator = Mathf.Min(_accumulator + Time.unscaledDeltaTime, 4f * fixedDt);
+                    while (_accumulator >= fixedDt)
                     {
                         _accumulator -= fixedDt;
-                        var p1In = InputDriver.SampleP1();
-                        var p2In = InputDriver.SampleP2();
-                        Engine.StepSimulation(p1In, p2In);
+                        Engine.StepSimulation(InputDriver.Player1, InputDriver.Player2);
+                        InputDriver.Consume();
                     }
 
                     Audio.ConsumeAudioEvents(Engine.AudioEvents);
@@ -105,6 +131,8 @@ namespace Bvn.UnityLayer
                     {
                         Ui.SetLastWinnerTeam(Engine.WinnerTeam);
                         Flow.OnMatchFinished(Engine.WinnerTeam);
+                        if (GameModeUtil.IsArcade(Flow.SelectedMode) || Flow.SelectedMode == GameMode.MusouArcade)
+                            SaveSettings();
                         Stage.ClearStage();
                         InputDriver.ClearTouch();
                         Audio.PlayBgm("win.mp3");
@@ -160,8 +188,22 @@ namespace Bvn.UnityLayer
                 {
                     if (!cf.Extracted) continue;
                     var mb = AssetLoader.LoadFighter(cf.Pack);
-                    if (mb != null) setup.MusouWaveFighters.Add(mb);
+                    if (mb != null && !setup.MusouWaveFighters.Contains(mb)) setup.MusouWaveFighters.Add(mb);
                 }
+            }
+
+            if (map == null || setup.P1Team.Count != Flow.RequiredTeamSize || setup.P2Team.Count != Flow.RequiredTeamSize ||
+                (Flow.P1AssistPick != null && !setup.LoadedAssists.ContainsKey(Flow.P1AssistPick.Pack)) ||
+                (Flow.P2AssistPick != null && !setup.LoadedAssists.ContainsKey(Flow.P2AssistPick.Pack)))
+            {
+                Debug.LogError("Missing battle resources for the selected fighters, assists or stage.");
+                Stage.ClearStage();
+                Engine = null;
+                InputDriver.ClearTouch();
+                Flow.StartModeSelection(Flow.SelectedMode);
+                Flow.StatusToast = "Missing battle data. Choose a different fighter, assist or stage.";
+                Ui.SyncScreen(Flow, null);
+                return;
             }
 
             Engine = new MatchEngine(setup);
@@ -189,7 +231,11 @@ namespace Bvn.UnityLayer
         {
             Audio.ApplyVolumes(Flow.Profile.BgmVolume, Flow.Profile.SfxVolume);
             try { File.WriteAllText(_savePath, Flow.Profile.ToJson()); }
-            catch (Exception) { }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"Failed to save {_savePath}. {ex.Message}");
+                Flow.StatusToast = "Could not save settings. Check available storage.";
+            }
         }
     }
 }

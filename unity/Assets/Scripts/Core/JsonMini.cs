@@ -139,7 +139,7 @@ namespace Bvn.Core
                 return lval;
             if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double dval))
                 return dval;
-            return 0.0;
+            throw new FormatException($"Invalid JSON value at position {start}.");
         }
 
         public static string GetString(Dictionary<string, object> d, string key, string def = "")

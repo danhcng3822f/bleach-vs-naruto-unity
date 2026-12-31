@@ -71,8 +71,8 @@ namespace Bvn.Core
                 Alive = false;
                 return;
             }
-            X += VecX;
-            Y += VecY;
+            X += VecX * BvnConfig.SpeedPlusDefault;
+            Y += VecY * BvnConfig.SpeedPlusDefault;
             if (DampX > 0f) VecX = Math.Abs(VecX) <= DampX ? 0f : VecX - Math.Sign(VecX) * DampX;
             if (IsApplyG)
             {

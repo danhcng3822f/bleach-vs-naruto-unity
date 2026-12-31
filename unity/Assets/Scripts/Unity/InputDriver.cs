@@ -22,8 +22,28 @@ namespace Bvn.UnityLayer
         public bool TouchAssist;
         public bool TouchWankai;
 
+        private InputSnapshot _held1, _held2, _pending1, _pending2;
+        public InputSnapshot Player1 { get; private set; }
+        public InputSnapshot Player2 { get; private set; }
+
+        public void Capture()
+        {
+            _held1 = SampleP1();
+            _held2 = SampleP2();
+            Player1 = _pending1 = _pending1.WithPendingButtons(_held1);
+            Player2 = _pending2 = _pending2.WithPendingButtons(_held2);
+        }
+
+        public void Consume()
+        {
+            _pending1 = _pending2 = default;
+            Player1 = _held1;
+            Player2 = _held2;
+        }
+
         public void ClearTouch()
         {
+            Player1 = Player2 = _held1 = _held2 = _pending1 = _pending2 = default;
             TouchUp = TouchDown = TouchLeft = TouchRight = false;
             TouchAttack = TouchJump = TouchDash = TouchSkill = TouchSuper = TouchAssist = TouchWankai = false;
         }

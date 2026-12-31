@@ -49,6 +49,11 @@ namespace Bvn.Core
             p.TouchControlsEnabled = JsonMini.GetBool(d, "touchControlsEnabled", false);
             p.ArcadeHighScore = JsonMini.GetInt(d, "arcadeHighScore", 0);
             p.MusouBestWave = JsonMini.GetInt(d, "musouBestWave", 0);
+            if (p.AiLevel < 1 || p.AiLevel > 6) p.AiLevel = 3;
+            if (p.RoundTimeSec != 30 && p.RoundTimeSec != 60 && p.RoundTimeSec != 90 && p.RoundTimeSec != -1) p.RoundTimeSec = 60;
+            if (p.HpRate != 1f && p.HpRate != 2f && p.HpRate != 3f) p.HpRate = 1f;
+            if (!(p.BgmVolume >= 0f && p.BgmVolume <= 1f)) p.BgmVolume = 0.7f;
+            if (!(p.SfxVolume >= 0f && p.SfxVolume <= 1f)) p.SfxVolume = 0.85f;
             return p;
         }
     }

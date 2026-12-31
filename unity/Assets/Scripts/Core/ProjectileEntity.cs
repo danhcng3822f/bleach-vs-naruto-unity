@@ -65,7 +65,7 @@ namespace Bvn.Core
             PackId = owner != null ? owner.PackId : "";
             SpriteCid = timeline != null ? timeline.SpriteId : 0;
             Timeline = timeline;
-            HitTemplate = hitTemplate ?? new HitVo { Id = name, Power = 40, HitType = HitType.Magic, HitX = 6, HurtTime = 400 };
+            HitTemplate = hitTemplate?.Clone() ?? new HitVo { Id = name, Power = 40, HitType = HitType.Magic, HitX = 6, HurtTime = 400 };
             IsBullet = isBullet;
             IsLooping = isBullet;
             HitTemplate.OwnerEntityId = owner != null ? owner.EntityId : entityId;
@@ -198,8 +198,8 @@ namespace Bvn.Core
                 }
             }
 
-            X += VecX;
-            Y += VecY;
+            X += VecX * BvnConfig.SpeedPlusDefault;
+            Y += VecY * BvnConfig.SpeedPlusDefault;
 
             if (DampX > 0f)
             {
@@ -314,6 +314,7 @@ namespace Bvn.Core
                 if (r.IsEmpty) continue;
                 var h = (Owner?.HitModel?.GetHitVoByDisplayName(kv.Key) ?? HitTemplate).Clone();
                 h.OwnerEntityId = EntityId;
+                h.OwnerTag = kv.Key;
                 h.OwnerDirect = Direct;
                 h.PowerRate *= (Owner != null ? Owner.AttackRate : 1f);
                 if (Owner != null && (Owner.Action.IsBisha || Owner.Action.IsBishaSuper))

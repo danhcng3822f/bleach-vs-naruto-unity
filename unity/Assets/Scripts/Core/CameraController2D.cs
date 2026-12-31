@@ -79,6 +79,12 @@ namespace Bvn.Core
             _focusOne = a;
         }
 
+        public void ClearShake()
+        {
+            _shakeFrames = 0;
+            ShakeOffsetX = ShakeOffsetY = 0f;
+        }
+
         public void Shake(float powX, float powY, int frames = 12)
         {
             _shakePowX = powX;
