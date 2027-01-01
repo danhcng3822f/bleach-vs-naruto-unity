@@ -270,6 +270,10 @@ namespace Bvn.UnityLayer
 
         public void StartBattleFromFlow()
         {
+            Stage.ClearStage();
+            Engine = null;
+            AssetLoader.UnloadMatchAssets();
+
             Flow.EnsureSelectionsFilled();
             var mapId = Flow.SelectedMap != null ? Flow.SelectedMap.Pack : "pubu";
             var map = AssetLoader.LoadMap(mapId);
@@ -309,11 +313,24 @@ namespace Bvn.UnityLayer
 
             if (Flow.SelectedMode == GameMode.MusouArcade)
             {
+                var neededPacks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (Flow.CurrentMusouMission != null && Flow.CurrentMusouMission.Waves != null)
+                {
+                    foreach (var wave in Flow.CurrentMusouMission.Waves)
+                    {
+                        if (wave?.Enemies == null) continue;
+                        foreach (var sp in wave.Enemies)
+                            if (!string.IsNullOrEmpty(sp?.Id)) neededPacks.Add(sp.Id);
+                    }
+                }
+
                 foreach (var cf in Flow.Catalog.Fighters)
                 {
                     if (!cf.Extracted) continue;
+                    if (neededPacks.Count > 0 && !neededPacks.Contains(cf.Pack)) continue;
                     var mb = AssetLoader.LoadFighter(cf.Pack);
                     if (mb != null && !setup.MusouWaveFighters.Contains(mb)) setup.MusouWaveFighters.Add(mb);
+                    if (neededPacks.Count == 0 && setup.MusouWaveFighters.Count >= 5) break;
                 }
             }
 
@@ -348,6 +365,7 @@ namespace Bvn.UnityLayer
         {
             Stage.ClearStage();
             Engine = null;
+            AssetLoader.UnloadMatchAssets();
             InputDriver.ClearTouch();
             Flow.GoToTitle();
             SyncScreenBgm(Flow.Screen);

@@ -6,17 +6,31 @@ using Bvn.Core;
 namespace Bvn.UnityLayer
 {
     /// <summary>
-    /// Loads catalog metadata, atlases (sliced at PPU = 1 with Flash registration pivots),
+    /// Loads catalog metadata, atlases (lazily sliced per atlas page at PPU = 1 with Flash registration pivots),
     /// portraits, map layers, and SWF-extracted AudioClips from Resources/BVN.
+    /// Supports per-match unloading via UnloadMatchAssets() to keep runtime RAM/VRAM minimal.
     /// </summary>
     public sealed class BvnAssetLoader
     {
+        private sealed class LazyTimelineEntry
+        {
+            public string ResDir;
+            public List<AtlasPageInfo> Atlases;
+            public List<SpriteUvInfo> Sprites;
+            public Texture2D[] Pages;
+            public bool[] PageLoaded;
+            public Sprite[] Sliced;
+            public bool Persistent;
+        }
+
         private readonly Dictionary<string, FighterBundleData> _fighters = new Dictionary<string, FighterBundleData>(StringComparer.Ordinal);
         private readonly Dictionary<string, AssistBundleData> _assists = new Dictionary<string, AssistBundleData>(StringComparer.Ordinal);
         private readonly Dictionary<string, MapBundleData> _maps = new Dictionary<string, MapBundleData>(StringComparer.Ordinal);
-        private readonly Dictionary<string, Sprite[]> _slicedAtlases = new Dictionary<string, Sprite[]>(StringComparer.Ordinal);
-        private readonly Dictionary<string, Sprite> _portraitSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
-        private readonly Dictionary<string, AudioClip> _audioCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
+        private readonly Dictionary<string, LazyTimelineEntry> _lazyTimelines = new Dictionary<string, LazyTimelineEntry>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Sprite> _persistentSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Sprite> _battleSprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AudioClip> _persistentAudioCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AudioClip> _battleAudioCache = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
         private readonly Dictionary<string, List<MusouMissionData>> _musouCache = new Dictionary<string, List<MusouMissionData>>(StringComparer.Ordinal);
         private EffectCatalogData _effects;
         private BvnBitmapFont _bitmapFont;
@@ -51,7 +65,7 @@ namespace Bvn.UnityLayer
             if (_effects != null) return _effects;
             var ta = Resources.Load<TextAsset>("BVN/Effects/data");
             _effects = ta != null ? EffectCatalogData.FromJson(ta.text) : new EffectCatalogData();
-            SliceSpritesToKey(_effects.Atlases, _effects.Sprites, "BVN/Effects", "BVN/Effects");
+            RegisterTimeline(_effects.Atlases, _effects.Sprites, "BVN/Effects", "BVN/Effects", persistent: true);
             return _effects;
         }
 
@@ -100,10 +114,11 @@ namespace Bvn.UnityLayer
             var bundle = FighterBundleData.FromJson(ta.text);
             _fighters[packId] = bundle;
 
+            // Register timelines lazily; atlas textures are loaded per-page only when actually rendered.
             foreach (var kv in bundle.Mcs)
-                PreSliceTimeline(kv.Value, $"BVN/Fighters/{packId}/mc_{kv.Key}");
+                RegisterTimeline(kv.Value, $"BVN/Fighters/{packId}/mc_{kv.Key}", persistent: false);
             foreach (var kv in bundle.Children)
-                PreSliceTimeline(kv.Value, $"BVN/Fighters/{packId}/child_{kv.Key}");
+                RegisterTimeline(kv.Value, $"BVN/Fighters/{packId}/child_{kv.Key}", persistent: false);
             return bundle;
         }
 
@@ -117,9 +132,9 @@ namespace Bvn.UnityLayer
             _assists[packId] = bundle;
 
             if (bundle.Main != null)
-                PreSliceTimeline(bundle.Main, $"BVN/Assists/{packId}/main");
+                RegisterTimeline(bundle.Main, $"BVN/Assists/{packId}/main", persistent: false);
             foreach (var kv in bundle.Children)
-                PreSliceTimeline(kv.Value, $"BVN/Assists/{packId}/child_{kv.Key}");
+                RegisterTimeline(kv.Value, $"BVN/Assists/{packId}/child_{kv.Key}", persistent: false);
             return bundle;
         }
 
@@ -134,44 +149,99 @@ namespace Bvn.UnityLayer
             return bundle;
         }
 
-        private void PreSliceTimeline(SpriteTimelineData tl, string resDir)
+        /// <summary>
+        /// Releases all per-match fighter/assist/map bundles, lazily sliced battle sprites,
+        /// and battle-specific audio clips, then triggers Unity to reclaim unused GPU textures.
+        /// Keeps UI, portraits, bitmap font, BGM, and shared effect atlases cached.
+        /// </summary>
+        public void UnloadMatchAssets()
         {
-            if (tl == null) return;
-            SliceSpritesToKey(tl.Atlases, tl.Sprites, resDir, resDir);
+            var keysToRemove = new List<string>();
+            foreach (var kv in _lazyTimelines)
+            {
+                if (kv.Value.Persistent) continue;
+                keysToRemove.Add(kv.Key);
+                var sliced = kv.Value.Sliced;
+                if (sliced != null)
+                {
+                    for (int i = 0; i < sliced.Length; i++)
+                    {
+                        if (sliced[i] != null)
+                            UnityEngine.Object.Destroy(sliced[i]);
+                    }
+                }
+            }
+            for (int i = 0; i < keysToRemove.Count; i++)
+                _lazyTimelines.Remove(keysToRemove[i]);
+
+            foreach (var kv in _battleSprites)
+            {
+                if (kv.Value != null)
+                    UnityEngine.Object.Destroy(kv.Value);
+            }
+            _battleSprites.Clear();
+            _fighters.Clear();
+            _assists.Clear();
+            _maps.Clear();
+            _battleAudioCache.Clear();
+            Resources.UnloadUnusedAssets();
         }
 
-        private void SliceSpritesToKey(List<AtlasPageInfo> atlases, List<SpriteUvInfo> sprites, string resDir, string cacheKey)
+        private void RegisterTimeline(SpriteTimelineData tl, string resDir, bool persistent)
         {
-            if (_slicedAtlases.ContainsKey(cacheKey)) return;
-            var pages = new List<Texture2D>();
-            foreach (var pg in atlases)
+            if (tl == null) return;
+            RegisterTimeline(tl.Atlases, tl.Sprites, resDir, resDir, persistent);
+        }
+
+        private void RegisterTimeline(List<AtlasPageInfo> atlases, List<SpriteUvInfo> sprites, string resDir, string cacheKey, bool persistent)
+        {
+            if (_lazyTimelines.ContainsKey(cacheKey)) return;
+            int atlasCount = atlases != null ? atlases.Count : 0;
+            int spriteCount = sprites != null ? sprites.Count : 0;
+            _lazyTimelines[cacheKey] = new LazyTimelineEntry
             {
-                string noExt = StripExt(pg.File);
-                var tex = Resources.Load<Texture2D>($"{resDir}/{noExt}");
-                pages.Add(tex);
-            }
-            var arr = new Sprite[sprites.Count];
-            for (int i = 0; i < sprites.Count; i++)
-            {
-                var uv = sprites[i];
-                if (uv.Page < 0 || uv.Page >= pages.Count || pages[uv.Page] == null || uv.W <= 0 || uv.H <= 0)
-                    continue;
-                var tex = pages[uv.Page];
-                float unityY = tex.height - uv.Y - uv.H;
-                if (unityY < 0 || uv.X < 0 || uv.X + uv.W > tex.width || unityY + uv.H > tex.height)
-                    continue;
-                var rect = new Rect(uv.X, unityY, uv.W, uv.H);
-                var pivot = new Vector2(-uv.Ox / (float)uv.W, (uv.Oy + uv.H) / (float)uv.H);
-                arr[i] = Sprite.Create(tex, rect, pivot, 1f, 0, SpriteMeshType.FullRect);
-            }
-            _slicedAtlases[cacheKey] = arr;
+                ResDir = resDir,
+                Atlases = atlases,
+                Sprites = sprites,
+                Pages = new Texture2D[atlasCount],
+                PageLoaded = new bool[atlasCount],
+                Sliced = new Sprite[spriteCount],
+                Persistent = persistent
+            };
         }
 
         public Sprite GetTimelineFrameSprite(string resDir, int spriteIndex)
         {
             if (spriteIndex < 0 || string.IsNullOrEmpty(resDir)) return null;
-            if (!_slicedAtlases.TryGetValue(resDir, out var arr)) return null;
-            return spriteIndex < arr.Length ? arr[spriteIndex] : null;
+            if (!_lazyTimelines.TryGetValue(resDir, out var entry)) return null;
+            if (entry.Sprites == null || spriteIndex >= entry.Sliced.Length) return null;
+
+            var existing = entry.Sliced[spriteIndex];
+            if (existing != null) return existing;
+
+            var uv = entry.Sprites[spriteIndex];
+            if (uv.Page < 0 || entry.Atlases == null || uv.Page >= entry.Pages.Length || uv.W <= 0 || uv.H <= 0)
+                return null;
+
+            if (!entry.PageLoaded[uv.Page])
+            {
+                entry.PageLoaded[uv.Page] = true;
+                string noExt = StripExt(entry.Atlases[uv.Page].File);
+                entry.Pages[uv.Page] = Resources.Load<Texture2D>($"{entry.ResDir}/{noExt}");
+            }
+
+            var tex = entry.Pages[uv.Page];
+            if (tex == null) return null;
+
+            float unityY = tex.height - uv.Y - uv.H;
+            if (unityY < 0 || uv.X < 0 || uv.X + uv.W > tex.width || unityY + uv.H > tex.height)
+                return null;
+
+            var rect = new Rect(uv.X, unityY, uv.W, uv.H);
+            var pivot = new Vector2(-uv.Ox / (float)uv.W, (uv.Oy + uv.H) / (float)uv.H);
+            var sp = Sprite.Create(tex, rect, pivot, 1f, 0, SpriteMeshType.FullRect);
+            entry.Sliced[spriteIndex] = sp;
+            return sp;
         }
 
         public Sprite LoadUiSprite(string relativePath)
@@ -179,22 +249,22 @@ namespace Bvn.UnityLayer
             if (string.IsNullOrEmpty(relativePath)) return null;
             string clean = StripExt(relativePath.Replace('\\', '/'));
             string key = $"BVN/UI/{clean}";
-            if (_portraitSprites.TryGetValue(key, out var cached)) return cached;
+            if (_persistentSprites.TryGetValue(key, out var cached)) return cached;
             var tex = Resources.Load<Texture2D>(key);
             if (tex == null) return null;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
-            _portraitSprites[key] = sp;
+            _persistentSprites[key] = sp;
             return sp;
         }
 
         public Sprite LoadMapLayerSprite(string mapPack, string layerName)
         {
             string key = $"BVN/Maps/{mapPack}/{layerName}";
-            if (_portraitSprites.TryGetValue(key, out var cached)) return cached;
+            if (_battleSprites.TryGetValue(key, out var cached)) return cached;
             var tex = Resources.Load<Texture2D>(key);
             if (tex == null) return null;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0f, 1f), 1f, 0, SpriteMeshType.FullRect);
-            _portraitSprites[key] = sp;
+            _battleSprites[key] = sp;
             return sp;
         }
 
@@ -203,11 +273,11 @@ namespace Bvn.UnityLayer
             if (string.IsNullOrEmpty(fileName)) return null;
             string noExt = StripExt(fileName);
             string key = $"BVN/Faces/{kindDir}/{packId}/{noExt}";
-            if (_portraitSprites.TryGetValue(key, out var cached)) return cached;
+            if (_persistentSprites.TryGetValue(key, out var cached)) return cached;
             var tex = Resources.Load<Texture2D>(key);
             if (tex == null) return null;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1f);
-            _portraitSprites[key] = sp;
+            _persistentSprites[key] = sp;
             return sp;
         }
 
@@ -215,22 +285,22 @@ namespace Bvn.UnityLayer
         {
             if (string.IsNullOrEmpty(packId) || string.IsNullOrEmpty(bsfaceName)) return null;
             string key = $"BVN/Fighters/{packId}/BsFaces/{StripExt(bsfaceName)}";
-            if (_portraitSprites.TryGetValue(key, out var cached)) return cached;
+            if (_battleSprites.TryGetValue(key, out var cached)) return cached;
             var tex = Resources.Load<Texture2D>(key);
             if (tex == null) return null;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1f);
-            _portraitSprites[key] = sp;
+            _battleSprites[key] = sp;
             return sp;
         }
 
         public Sprite LoadMapPreviewSprite(string packId)
         {
             string key = $"BVN/Maps/Previews/{packId}";
-            if (_portraitSprites.TryGetValue(key, out var cached)) return cached;
+            if (_persistentSprites.TryGetValue(key, out var cached)) return cached;
             var tex = Resources.Load<Texture2D>(key);
             if (tex == null) return null;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1f);
-            _portraitSprites[key] = sp;
+            _persistentSprites[key] = sp;
             return sp;
         }
 
@@ -239,19 +309,19 @@ namespace Bvn.UnityLayer
             if (string.IsNullOrEmpty(bgmUrl)) return null;
             string clean = StripExt(bgmUrl.Replace('\\', '/'));
             string key = $"BVN/Audio/bgm/{clean}";
-            return LoadAudioCached(key);
+            return LoadAudioCached(_persistentAudioCache, key);
         }
 
         public AudioClip LoadEffectSfx(string sym)
         {
             if (string.IsNullOrEmpty(sym)) return null;
-            return LoadAudioCached($"BVN/Audio/effects/{StripExt(sym)}");
+            return LoadAudioCached(_persistentAudioCache, $"BVN/Audio/effects/{StripExt(sym)}");
         }
 
         public AudioClip LoadUiSfx(string sym)
         {
             if (string.IsNullOrEmpty(sym)) return null;
-            return LoadAudioCached($"BVN/Audio/ui/{StripExt(sym)}");
+            return LoadAudioCached(_persistentAudioCache, $"BVN/Audio/ui/{StripExt(sym)}");
         }
 
         public AudioClip LoadSound(string packKind, string packId, string clipName)
@@ -260,17 +330,16 @@ namespace Bvn.UnityLayer
             string noExt = StripExt(clipName);
             if (packKind == "Ui") return LoadUiSfx(noExt);
             if (packKind == "Effect") return LoadEffectSfx(noExt);
-            string key = packKind == "Shared"
-                ? $"BVN/Audio/sounds/{noExt}"
-                : $"BVN/{packKind}s/{packId}/Audio/{noExt}";
-            return LoadAudioCached(key);
+            if (packKind == "Shared")
+                return LoadAudioCached(_persistentAudioCache, $"BVN/Audio/sounds/{noExt}");
+            return LoadAudioCached(_battleAudioCache, $"BVN/{packKind}s/{packId}/Audio/{noExt}");
         }
 
-        private AudioClip LoadAudioCached(string key)
+        private static AudioClip LoadAudioCached(Dictionary<string, AudioClip> cache, string key)
         {
-            if (_audioCache.TryGetValue(key, out var clip)) return clip;
+            if (cache.TryGetValue(key, out var clip)) return clip;
             clip = Resources.Load<AudioClip>(key);
-            _audioCache[key] = clip;
+            cache[key] = clip;
             return clip;
         }
 
